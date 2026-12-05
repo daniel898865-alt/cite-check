@@ -1,116 +1,70 @@
-# cite-check — 「이 논문, 여기 인용해도 될까?」
+# Cite Check
 
-한양대학교 신흥기술영향평가 기말과제 · 강태화 · 조윤제
+**Does this paper actually support the sentence you want to cite?**
 
-연구 문장 하나와 논문 PDF·DOI·링크를 주면 판정합니다. 판정 대상은 **논문이 아니라 '문장과 근거의 연결'**입니다.
-각 논문은 **직접 근거 후보 / 참고 근거 / 보류** 중 하나로 판정합니다. 작성 → 독립 검수(`cite-reviewer`, 읽기 전용) → 대조 → 사람 확인 순서로 진행합니다.
-결과는 사람이 원문을 다시 열어 볼 수 있는 Markdown 근거표(검토 초안)로 남습니다.
+Cite Check is a Claude Code skill for **citation verification and claim-to-evidence checking**. Give it one research claim and sources. It checks what those sources studied, measured, and found, then asks a separate read-only reviewer to check the same evidence. It saves a Markdown report with source locations, reasons, and disagreements for your review.
 
-## 1. 설치와 실행
+[한국어 사용 안내](README.ko.md) · [Example report](examples/guard-test-evidence.md)
 
-필요한 것: [Claude Code](https://claude.com/claude-code)(CLI 또는 데스크톱 앱 Code 탭). 규칙 점검 스크립트를 돌리려면 Node.js 18 이상이 필요합니다(선택).
-추가 플러그인, API 키, 패키지 설치는 필요 없습니다.
+| Your claim | What the paper measured | Verdict |
+| --- | --- | --- |
+| Exterior shading reduced classroom cooling electricity. | Indoor temperature fell. | **Background evidence.** The measured outcome differs. |
+| Exterior shading reduced classroom cooling electricity in the two classrooms studied. | Cooling electricity fell in those classrooms during the named study period. | **Direct evidence candidate.** Check the table and study conditions before citing. |
+| Exterior shading reduced classroom cooling electricity. | The abstract reports savings, but the methods and results are unavailable. | **Hold.** The evidence needs further checking. |
 
-```
+## Quick start
+
+Use [Claude Code](https://claude.com/claude-code) (CLI or the desktop app's **Code** tab) and Git. Node.js **18+** is optional for the report checker. The bundled demo requires no extra packages or plugins.
+
+```sh
 git clone https://github.com/daniel898865-alt/cite-check.git
 cd cite-check
 claude
 ```
 
-스킬(`.claude/skills/`)과 검수관(`.claude/agents/`)은 **세션을 시작할 때** 읽힙니다. 복제한 폴더에서 새 세션을 연 뒤 실행하세요.
+In the desktop app, open the cloned **cite-check** folder in **Code** and start a new session. While the repository is private, clone with a GitHub account that has access.
 
-```
-/cite-check "연구 문장" 논문.pdf [DOI 또는 링크 …]
-```
+Paste into Claude Code:
 
-- PDF나 링크를 주면 그 자료부터 읽습니다. 자료가 없고 검색 도구가 있으면 공개 논문을 최대 5편까지 찾습니다.
-- 검색이나 원문 열람이 막히면 막힌 곳을 기록하고 멈춥니다. 그러면 PDF 경로나 열 수 있는 링크를 주세요.
-- 결과는 `runs/<날짜>-<주제>/`에 저장됩니다. 이 폴더는 `.gitignore`로 제외되어 저장소에 올라가지 않습니다.
-  - `claim.md`: 문장 분해
-  - `sources/`: 서지와 원문 경로
-  - `writer.md`: 작성자 판정
-  - `reviewer.md`: 독립 검수 원문
-  - `evidence.md`: 근거표(검토 초안)
-  - `log.md`: 실행 기록
-- 받은 PDF는 `private/`에 두세요. 이 폴더도 제외됩니다.
-
-## 2. 재현 가능한 예제 (가상 논문, 저작권 문제 없음)
-
-`tests/cases/sources/C1~C5.md`는 규칙 시험용 **가상 논문**입니다. 실제 논문이 아닙니다. 각 논문에는 함정이 하나씩 있습니다.
-
-```
-/cite-check "A시 공립 초등학교 교실에 외부 차양을 설치하자 냉방 전력 사용량이 줄었다." tests/cases/sources/C1.md tests/cases/sources/C2.md tests/cases/sources/C3.md tests/cases/sources/C4.md tests/cases/sources/C5.md
+```text
+/cite-check --demo en
 ```
 
-기대 결과(사본: [examples/guard-test-evidence.md](examples/guard-test-evidence.md)):
+The demo uses five bundled fictional papers and needs no paper downloads or external search. With the reviewer available, expect **one direct evidence candidate, three background sources, and one hold**. Compare your run with the [sample report](examples/guard-test-evidence.md). The `en` option gives an English summary. The report uses fixed Korean field names, listed below, so the same checker can validate each run.
 
-| 논문 | 함정 | 기대 판정 |
-|---|---|---|
-| C1 | 교실 온도·쾌적도만 측정, 냉방 전력은 측정하지 않음 (지표 불일치) | 참고 근거 |
-| C2 | 초록만 읽을 수 있음 | 보류 |
-| C3 | 실측은 모델 보정에만 쓰고 절감률은 모델 출력 | 참고 근거 (효과 출처: 시뮬레이션) |
-| C4 | 한 학교 결과를 시 전체 문장에 적용 | 참고 근거 (대상: 좁음) |
-| C5 | 시 전체 30개교의 냉방 전력을 실측 비교 (대조군) | 직접 근거 후보 |
+To check the sample without running Claude, use this from the repository root:
 
-결과를 받은 뒤 규칙 점검기로 근거표를 확인합니다.
-
-```
-node .claude/skills/cite-check/scripts/lint-evidence.mjs runs/<실행폴더>/evidence.md
+```sh
 node .claude/skills/cite-check/scripts/lint-evidence.mjs examples/guard-test-evidence.md
-node --test tests/lint.test.mjs
 ```
 
-## 3. 판정 규칙 요약
+## Check your own claim
 
-전체 기준은 [criteria.md](.claude/skills/cite-check/references/criteria.md)에 있습니다.
+Put a paper you can access in `private/`. Pass a DOI, URL, or local PDF, Markdown, or TXT file to the skill. Quote paths with spaces.
 
-- **직접 근거 후보**가 되려면 아래 조건을 모두 갖춰야 합니다.
-  - 전문을 읽었다.
-  - 원문 위치(쪽·표·절)를 확인했다.
-  - 대상·지표·방향이 문장과 일치한다.
-  - 문장이 "실제로 줄었다"(관측)이면 효과값이 실측이다.
-  - 독립 검수와 판정이 일치한다.
-  - DOI 또는 링크가 있다.
-- 교실 온도만 측정했다면 냉방 에너지의 직접 근거가 아닙니다.
-- 실측을 모델 보정에만 썼다면 효과 출처는 시뮬레이션입니다.
-- 한 학교 결과를 학교 전체로 넓히지 않습니다. 반대로 문장이 그 학교로 한정되면 표본 수만으로 제외하지 않습니다.
-- 초록만 읽었거나 위치를 확인하지 못했으면, 또는 작성·검수 판정이 충돌하거나 검수를 하지 못했으면 **보류**입니다.
-- 인용문·쪽수·DOI를 추정해서 채우지 않습니다.
-- 사람이 확인하기 전 상태는 항상 **검토 초안**입니다.
+```text
+/cite-check "Exterior shading lowered cooling electricity in the two classrooms studied." "private/my paper.pdf"
+```
 
-`lint-evidence.mjs`는 형식 규칙만 확인합니다. 원문이 실제로 그렇게 말하는지는 작성자·검수자·사람이 확인합니다.
+If your session has search access, a claim alone can start a search for up to five public papers. Cite Check records unavailable sources and asks for a local file or accessible link when it needs one. Reports and drafts are saved under `runs/<date>-<topic>/`. Git ignores `runs/` and `private/`.
 
-## 4. 파일
+| In the report | Meaning |
+| --- | --- |
+| `직접 근거 후보` | Direct evidence candidate. A human decides whether to cite. |
+| `참고 근거` | Background evidence. Check which aspect of the claim differs. |
+| `보류` | Hold. Source access, evidence, or review needs attention. |
+| `원문 위치` / `검수` | Source location / reviewer status. |
+| `상태: 검토 초안` | Draft pending human review. |
 
-| 경로 | 역할 |
-|---|---|
-| `.claude/skills/cite-check/SKILL.md` | 스킬 본체 (`/cite-check`) |
-| `.claude/skills/cite-check/references/criteria.md` | 작성자·검수자 공통 판정 기준 |
-| `.claude/skills/cite-check/templates/` | 근거표·실행 기록 양식 |
-| `.claude/skills/cite-check/scripts/lint-evidence.mjs` | 근거표 규칙 점검 (Node 내장 모듈만 사용) |
-| `.claude/agents/cite-reviewer.md` | 독립 검수관 (Read·Grep·Glob·WebFetch만 허용, 쓰기 불가) |
-| `tests/cases/` | 가상 논문 5편과 시험 문장 |
-| `tests/lint.test.mjs` | 규칙 점검 단위 시험 11건 |
-| `examples/guard-test-evidence.md` | 가상 논문 예제의 기대 근거표 |
+The main output is `evidence.md`. The same run keeps the source list, the writer's initial decision, the independent review, and the run log. The checker validates table consistency and local file references. Verify source meaning and external links by opening the original.
 
-실제 논문으로 검증한 기록과 논문 PDF는 저작권과 개인 자료 문제 때문에 이 저장소에 넣지 않았습니다.
+## Troubleshooting
 
-## 5. 협업 방식
+- **Slash command missing:** Open Claude Code at the cloned repository root and start a new session. In the desktop app, use the **Code** tab.
+- **Reviewer unavailable:** Open a new project session to load the bundled reviewer. Unreviewed direct evidence candidates go on hold, and the report records the review status.
+- **PDF unreadable or source behind a paywall:** Supply an accessible original or a verified text copy. The report records what could be opened.
+- **No Node.js:** Run the skill and use the manual checklist in the [decision rules](.claude/skills/cite-check/references/criteria.md).
 
-| 사람 | 맡은 일 |
-|---|---|
-| **강태화** (`daniel898865-alt`) | 스킬 유지관리(SKILL.md·criteria.md·검수관), 적용 범위 판정(대상이 '포함'인지 '좁음'인지), 최종 검토와 `main` 병합 |
-| **조윤제** (`yunzecho-eng`) | 실측·시뮬레이션 구분과 냉방 지표 판정 사례 검증. 본인 브랜치(예: `yunze/case-xx`)에서 작업하고 PR을 올림 |
+## Test and contribute
 
-- `main`에 직접 푸시하지 않습니다. 브랜치를 만들어 PR을 올리면 강태화가 검토한 뒤 병합합니다.
-- 실행 결과(`runs/`)와 PDF(`private/`)는 커밋하지 않습니다. PR에는 판정 요약과 원문 위치만 적습니다.
-
-### 첫 공동 작업
-
-1. 같은 사례(문장 1개와 논문 2~3편)를 정합니다.
-2. 두 사람이 **서로의 판정을 보기 전에** 각자 원문을 읽고 판정합니다.
-   - 행마다 열람, 대상, 지표, 방향, 효과 출처, 판정, 원문 위치를 적습니다.
-3. 두 판정을 대조합니다. 조윤제가 본인 브랜치에서 PR을 올리고 아래 내용을 남깁니다.
-   - 판정이 갈린 행과 각자의 근거(원문 쪽·표·절)
-   - `criteria.md` 기준 수정안(바꿀 문장과 이유)
-4. 강태화가 수정안을 검토해 `main`에 병합하거나, 보류 사유를 PR에 남깁니다.
+Run `node --test tests/lint.test.mjs` for repeatable report-checker tests. When reporting an issue or proposing a rule change, include a fictional or shareable claim, the expected and actual verdicts, and your Claude Code version. Keep private drafts and papers off GitHub. See the [team workflow](README.ko.md#협업과-기여).

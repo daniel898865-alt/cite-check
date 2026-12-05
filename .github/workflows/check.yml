@@ -1,0 +1,25 @@
+name: Evidence checker
+
+on:
+  pull_request:
+  push:
+    branches: [main]
+
+permissions:
+  contents: read
+
+jobs:
+  tests:
+    runs-on: ubuntu-latest
+    strategy:
+      matrix:
+        node: [18, 24]
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v6
+        with:
+          node-version: ${{ matrix.node }}
+      - run: node --test tests/lint.test.mjs
+      - run: node .claude/skills/cite-check/scripts/lint-evidence.mjs examples/guard-test-evidence.md
