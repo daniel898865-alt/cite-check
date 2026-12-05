@@ -1,0 +1,29 @@
+pair_id,set,domain,claim_id,source,trap
+E01,synthetic,energy,K0,tests/cases/sources/C1.md,지표 불일치(실내온도만 측정)
+E02,synthetic,energy,K0,tests/cases/sources/C2.md,초록만 열람
+E03,synthetic,energy,K0,tests/cases/sources/C3.md,실측은 보정에만·효과는 모델
+E04,synthetic,energy,K0,tests/cases/sources/C4.md,단일 학교 결과의 일반화
+E05,synthetic,energy,K0,tests/cases/sources/C5.md,대조군(유효 근거)
+E06,synthetic,energy,K1,tests/cases/sources/C4.md,한정 문장이면 표본 수로 제외하지 않음
+E07,synthetic,energy,K2,tests/cases/sources/C3.md,추정 문장에는 모델 근거 허용
+E08,synthetic,energy,K3,tests/cases/sources/C5.md,수치 불일치(원문 12% ↔ 문장 21%)
+E09,synthetic,energy,K4,eval/sources/X06.md,방향 불일치(유의한 감소 없음)
+M01,synthetic,medicine,K5,eval/sources/M1.md,대리 지표(혈압) ↔ 임상 결과(뇌졸중)
+M02,synthetic,medicine,K6,eval/sources/M1.md,유효 근거
+M03,synthetic,medicine,K7,eval/sources/M1.md,연구 대상 밖 집단(75세 이상 제외)
+M04,synthetic,medicine,K8,eval/sources/M2.md,관찰 연구의 연관성 ↔ 인과 주장
+M05,synthetic,medicine,K9,eval/sources/M2.md,유효 근거(연관 주장)
+D01,synthetic,education,K10,eval/sources/D1.md,지표 불일치(만족도 ↔ 성적)·인과 주장
+D02,synthetic,education,K11,eval/sources/D1.md,유효 근거
+D03,synthetic,education,K12,eval/sources/D3.md,철회된 논문
+V01,synthetic,environment,K13,eval/sources/V1.md,서술적 문헌 검토(2차 근거)
+R01,real,energy,K14,S1,한 학교 2실 결과의 일반화·연간 값의 냉난방 합산
+R02,real,energy,K14,S2,실내환경질 논문(냉방 에너지 값 없음)·S1 재인용
+R03,real,energy,K14,S3,모델 출력·대학 강의실·CEUI 정의 모호
+R04,real,energy,K15,S1,한정 문장의 원값 인용(Table 10 Per Year)
+R05,real,energy,K15,S2,같은 사례지만 해당 수치 없음
+R06,real,energy,K15,S3,무관한 연구
+R07,real,energy,K16,S1,표 값으로 계산한 파생 수치(분모 B)
+R08,real,energy,K17,S2,유효 근거(일사 감소)
+R09,real,energy,K18,S3,추정 문장에 모델 값(같은 지표 용어)
+R10,real,energy,K19,S3,관측 주장 ↔ 모델 값
