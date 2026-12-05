@@ -67,4 +67,4 @@ The main output is `evidence.md`. The same run keeps the source list, the writer
 
 ## Test and contribute
 
-Run `node --test tests/lint.test.mjs` for repeatable report-checker tests. When reporting an issue or proposing a rule change, include a fictional or shareable claim, the expected and actual verdicts, and your Claude Code version. Keep private drafts and papers off GitHub. See the [team workflow](README.ko.md#협업과-기여).
+Run `node --test tests/lint.test.mjs` for repeatable report-checker tests. When reporting an issue or proposing a rule change, include a fictional or shareable claim, the expected and actual verdicts, and your Claude Code version. Keep private drafts and papers off GitHub. See the [team workflow](README.ko.md#협업과-기여), the issue templates, and the [improvement loop](docs/improvement-loop.md).
