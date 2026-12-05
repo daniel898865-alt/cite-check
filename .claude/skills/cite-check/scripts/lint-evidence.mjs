@@ -94,14 +94,17 @@ function sourceReference(value, root) {
   }
 }
 
+const verdictOf = value => VERDICTS.find(verdict => value === verdict || new RegExp("^" + verdict + "\\s*[(（]").test(value)) ?? value;
+
 function checkReview(row, comparison, errors) {
   const id = row.ID;
   if (!comparison) {
     errors.push(id + ": 작성·검수 대조 행이 없음");
     return;
   }
-  const writer = comparison["작성자 판정"];
-  const reviewer = comparison["검수자 판정"];
+  // 판정 칸 뒤의 괄호 메모는 허용한다. 예: "참고 근거 (지표 일치)". 칸은 반드시 허용 판정으로 시작해야 한다.
+  const writer = verdictOf(comparison["작성자 판정"]);
+  const reviewer = verdictOf(comparison["검수자 판정"]);
   const result = comparison["결과"].match(/^(일치|충돌|미검수)(?=$|[\s(（])/)?.[1];
   if (!VERDICTS.includes(writer) || result !== row.검수) {
     errors.push(id + ": 근거표와 작성·검수 대조의 결과가 일치해야 함");
@@ -170,7 +173,9 @@ export function lint(text, { projectRoot = PROJECT_ROOT } = {}) {
       }
       if (row.열람 !== "전문") errors.push(id + ": 열람이 전문이 아님 (보류여야 함)");
       if (!LOCATOR.test(row["원문 위치"])) errors.push(id + ": 원문 위치가 확인되지 않음 (p. 6, Table 2, § Methods 등의 형식 사용)");
-      if (row.지표 === "미확인" || row["효과 출처"] === "미확인") {
+      // 지표가 '불일치'로 판명되면 문장 지표의 효과값은 원문에 없으므로 효과 출처는 '미확인'이 정상이고
+      // 판정은 참고 근거로 남을 수 있다(criteria §3 첫 행: 온도만 측정 → 참고 근거).
+      if (row.지표 === "미확인" || (row.지표 !== "불일치" && row["효과 출처"] === "미확인")) {
         errors.push(id + ": 지표나 효과 출처가 미확인이면 보류여야 함");
       }
     }

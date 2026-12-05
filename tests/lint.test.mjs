@@ -70,3 +70,27 @@ test("Markdown 링크, 절 제목, 이스케이프된 구분자를 읽는다", (
     .replace("| A시 외·중고교 미확인", "| A시 외 \\| 중고교 미확인");
   assert.deepEqual(lint(report).errors, []);
 });
+
+// 실제 실행 근거표에서 찾은 오탐을 막는 회귀 시험 (runs/261205-demo S1, classroom-shading-2 S2, compare B1 S3)
+const C1_EFFECT = "| 전문 | 포함 | 불일치 | 미확인 | 실측 | 참고 근거 |";
+const C4_EFFECT = "| 전문 | 좁음 | 일치 | 일치 | 실측 | 참고 근거 |";
+const S1_REVIEW = "| S1 | 참고 근거 | 참고 근거 | 일치 | — |";
+
+test("지표 불일치로 문장 지표의 효과값이 없으면 효과 출처 미확인이어도 참고 근거로 남는다", () => {
+  assert.ok(example.includes(C1_EFFECT));
+  assert.deepEqual(lint(example.replace(C1_EFFECT, "| 전문 | 포함 | 불일치 | 미확인 | 미확인 | 참고 근거 |")).errors, []);
+});
+
+test("지표가 일치하는데 효과 출처가 미확인이면 참고 근거로 남길 수 없다", () => {
+  assert.ok(example.includes(C4_EFFECT));
+  assert.match(errs(example.replace(C4_EFFECT, "| 전문 | 좁음 | 일치 | 일치 | 미확인 | 참고 근거 |")), /S4.*미확인이면 보류/);
+});
+
+test("대조표 판정 칸 뒤의 괄호 메모는 허용한다", () => {
+  assert.ok(example.includes(S1_REVIEW));
+  assert.deepEqual(lint(example.replace(S1_REVIEW, "| S1 | 참고 근거 (지표 불일치) | 참고 근거（검수） | 일치 | — |")).errors, []);
+});
+
+test("대조표 판정 칸이 허용 판정으로 시작하지 않으면 오류다", () => {
+  assert.match(errs(example.replace(S1_REVIEW, "| S1 | 대체로 참고 근거 | 참고 근거 | 일치 | — |")), /S1.*결과가 일치/);
+});
