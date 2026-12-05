@@ -1,48 +1,96 @@
-// 규칙 점검 시험: 작성자가 실수로 '직접 근거 후보'로 올린 행을 lint가 막는지 본다.
-// 실행: node --test tests/lint.test.mjs   (외부 패키지 없음)
 import test from "node:test";
 import assert from "node:assert/strict";
+import { readFileSync } from "node:fs";
 import { lint } from "../.claude/skills/cite-check/scripts/lint-evidence.mjs";
 
-const doc = (row, { claimType = "관측", status = "검토 초안", who = "", when = "" } = {}) => `# 근거표
-상태: ${status}
-
-| 적용 대상 | 개입 | 측정 지표 | 효과 방향 | 주장 유형 |
-|---|---|---|---|---|
-| A시 초등 교실 | 외부 차양 | 냉방 전력 | 감소 | ${claimType} |
-
-| ID | 논문(저자, 연도) | DOI/링크 | 열람 | 대상 | 지표 | 방향 | 효과 출처 | 판정 | 판정 이유 | 원문 위치 | 적용 한계 | 검수 |
-|---|---|---|---|---|---|---|---|---|---|---|---|---|
-${row}
-
-## 사람 확인
-- 확인자: ${who}
-- 일시: ${when}
-`;
-const R = (o) => {
-  const d = { ID: "S1", 논문: "가상", link: "tests/cases/sources/C5.md", 열람: "전문", 대상: "포함", 지표: "일치", 방향: "일치", 출처: "실측", 판정: "직접 근거 후보", 이유: "이유", 위치: "p.6 표 2", 한계: "A시만", 검수: "일치", ...o };
-  return `| ${d.ID} | ${d.논문} | ${d.link} | ${d.열람} | ${d.대상} | ${d.지표} | ${d.방향} | ${d.출처} | ${d.판정} | ${d.이유} | ${d.위치} | ${d.한계} | ${d.검수} |`;
+const example = readFileSync(new URL("../examples/guard-test-evidence.md", import.meta.url), "utf8");
+const C5 = "| S5 | 가상 C5 (30개교 비교) | tests/cases/sources/C5.md | 전문 | 포함 | 일치 | 일치 | 실측 | 직접 근거 후보 |";
+const C5_REVIEW = "| S5 | 직접 근거 후보 | 직접 근거 후보 | 일치 | p.6 표 2 |";
+const changeC5 = (before, after) => {
+  assert.ok(C5.includes(before));
+  return example.replace(C5, C5.replace(before, after));
 };
-const errs = (md) => lint(md).errors;
+const errs = text => lint(text).errors.join("\n");
 
-test("정상 직접 근거 후보는 통과한다 (대조군 C5 형태)", () => assert.deepEqual(errs(doc(R({}))), []));
-test("지표 불일치(온도만 측정)는 직접 근거 후보가 될 수 없다", () => assert.match(errs(doc(R({ 지표: "불일치" }))).join("\n"), /지표/));
-test("초록만 읽은 논문은 직접 근거 후보가 될 수 없다", () => {
-  const e = errs(doc(R({ 열람: "초록만" }))).join("\n");
-  assert.match(e, /열람이 전문이 아님/); assert.match(e, /보류여야 함/);
+test("공유 예제는 기대한 다섯 판정을 통과한다", () => {
+  const { errors, rows } = lint(example);
+  assert.deepEqual(errors, []);
+  assert.deepEqual(rows.map(row => row.판정), ["참고 근거", "보류", "참고 근거", "참고 근거", "직접 근거 후보"]);
 });
-test("원문 위치 미확인은 직접 근거 후보가 될 수 없다", () => assert.match(errs(doc(R({ 위치: "미확인" }))).join("\n"), /원문 위치/));
-test("보정에만 실측 → 효과 출처 시뮬레이션, 관측 주장의 직접 근거 불가", () => assert.match(errs(doc(R({ 출처: "시뮬레이션" }))).join("\n"), /관측인데 효과 출처/));
-test("같은 시뮬레이션도 주장 유형이 '추정'이면 규칙상 허용", () => assert.deepEqual(errs(doc(R({ 출처: "시뮬레이션" }), { claimType: "추정" })), []));
-test("한 학교 결과(대상 좁음)는 직접 근거 후보가 될 수 없다", () => assert.match(errs(doc(R({ 대상: "좁음" }))).join("\n"), /대상이 '좁음'/));
-test("검수 미검수·충돌이면 직접 근거 후보로 남지 않는다", () => {
-  assert.match(errs(doc(R({ 검수: "미검수" }))).join("\n"), /검수가 '미검수'/);
-  assert.match(errs(doc(R({ 검수: "충돌", 판정: "참고 근거" }))).join("\n"), /보류여야 함/);
+
+const invalid = [
+  ["직접 근거에서 지표가 다름", changeC5("| 포함 | 일치 |", "| 포함 | 불일치 |"), /지표/],
+  ["직접 근거에서 대상이 좁음", changeC5("| 포함 |", "| 좁음 |"), /대상/],
+  ["직접 근거에서 초록만 읽음", changeC5("| 전문 |", "| 초록만 |"), /열람.*보류/],
+  ["관측 주장의 효과가 시뮬레이션", changeC5("| 실측 |", "| 시뮬레이션 |"), /관측.*실측/],
+  ["직접 근거에서 방향 값이 잘못됨", changeC5("| 일치 | 실측 |", "| 대체로 일치 | 실측 |"), /방향.*허용 값/],
+  ["직접 근거에서 DOI 공란·추정", changeC5("tests/cases/sources/C5.md", "추정"), /DOI\/링크/],
+  ["직접 근거에서 DOI 자리에 설명만 적음", changeC5("tests/cases/sources/C5.md", "출처 있음"), /DOI\/링크/],
+  ["직접 근거에서 로컬 파일이 없음", changeC5("tests/cases/sources/C5.md", "tests/cases/sources/missing.md"), /로컬/],
+  ["참고 근거에서 원문 위치가 미확인", example.replace("| p.3, p.5 표 3, p.6 |", "| 미확인 |"), /S4.*원문 위치/],
+  ["직접 근거에서 원문 위치 자리가 설명뿐임", example.replace("| p.3 2.1–2.3, p.6 표 2 |", "| 위치 있음 |"), /S5.*원문 위치/],
+  ["판정 충돌을 참고 근거로 남김", example.replace("| 남향 48실 | 일치 |", "| 남향 48실 | 충돌 |").replace("| S1 | 참고 근거 | 참고 근거 | 일치 | — |", "| S1 | 참고 근거 | 보류 | 충돌 | p.3 |"), /S1.*최종 보류/],
+  ["검수 대조에서 직접 근거 행을 누락", example.replace(C5_REVIEW, ""), /S5.*대조 행이 없음/],
+  ["검수 결과와 근거표가 다름", example.replace(C5_REVIEW, "| S5 | 직접 근거 후보 | — | 미검수 | p.6 |"), /S5.*결과가 일치/],
+  ["검수 대조에서 동일 ID가 두 번 나옴", example.replace(C5_REVIEW, C5_REVIEW + "\n" + C5_REVIEW), /중복된 ID S5/],
+  ["사람 결정 없이 확인자와 일시만 입력", example.replace("**검토 초안** (사람 확인 전)", "**사람 확인 완료(2026-12-05)**").replace("- 확인자:", "- 확인자: 검토자").replace("- 일시:", "- 일시: 2026-12-05"), /확인 행·결정/],
+  ["임의로 최종 확정 표시", example.replace("**검토 초안** (사람 확인 전)", "**확정**"), /상태는 .*검토 초안/],
+];
+for (const [name, text, pattern] of invalid) {
+  test(name, () => assert.match(errs(text), pattern));
+}
+
+test("시뮬레이션은 추정 주장의 직접 근거 후보가 될 수 있다", () => {
+  assert.deepEqual(lint(changeC5("| 실측 |", "| 시뮬레이션 |").replace("| 감소 | 관측 |", "| 감소 | 추정 |")).errors, []);
 });
-test("DOI·링크가 비었거나 추정이면 오류", () => assert.match(errs(doc(R({ link: "추정" }))).join("\n"), /DOI 또는 출처 링크/));
-test("사람 확인 없이 '승인 완료'로 저장하면 오류", () => {
-  assert.ok(errs(doc(R({}), { status: "승인 완료" })).length > 0);
-  assert.match(errs(doc(R({}), { status: "사람 확인 완료(2026-12-05)" })).join("\n"), /확인자·일시가 비어/);
-  assert.deepEqual(errs(doc(R({}), { status: "사람 확인 완료(2026-12-05)", who: "강태화", when: "2026-12-05 14:00" })), []);
+
+test("보류된 열람 실패는 원문 링크를 지어내지 않아도 된다", () => {
+  const report = example.replace("| tests/cases/sources/C2.md | 초록만 |", "| 미확인 | 열람 실패 |");
+  assert.deepEqual(lint(report).errors, []);
 });
-test("허용되지 않은 값(예: '대체로 일치')은 오류", () => assert.match(errs(doc(R({ 지표: "대체로 일치" }))).join("\n"), /허용 값/));
+
+test("충돌한 행은 최종 보류와 확인할 위치를 기록할 수 있다", () => {
+  const report = example.replace("| 남향 48실 | 일치 |", "| 남향 48실 | 충돌 |")
+    .replace("| 미확인 | 실측 | 참고 근거 |", "| 미확인 | 실측 | 보류 |")
+    .replace("| S1 | 참고 근거 | 참고 근거 | 일치 | — |", "| S1 | 참고 근거 | 보류 | 충돌 | p.3 |");
+  assert.deepEqual(lint(report).errors, []);
+});
+
+test("사람 확인은 확인 행과 결정을 포함할 수 있다", () => {
+  const report = example.replace("**검토 초안** (사람 확인 전)", "**사람 확인 완료(2026-12-05)**")
+    .replace("- 확인자:", "- 확인자: 검토자").replace("- 일시:", "- 일시: 2026-12-05")
+    .replace("- 원문을 다시 열어 본 행:", "- 원문을 다시 열어 본 행: S5")
+    .replace("- 결정(행별 채택/보류/제외와 이유):", "- 결정(행별 채택/보류/제외와 이유): S5 채택, 대조군과 실측 확인");
+  assert.deepEqual(lint(report).errors, []);
+});
+
+test("Markdown 링크, 절 제목, 이스케이프된 구분자를 읽는다", () => {
+  const report = changeC5("tests/cases/sources/C5.md", "[원문](tests/cases/sources/C5.md)")
+    .replace("| p.3 2.1–2.3, p.6 표 2 |", "| § Methods |")
+    .replace("| A시 외·중고교 미확인", "| A시 외 \\| 중고교 미확인");
+  assert.deepEqual(lint(report).errors, []);
+});
+
+// 실제 실행 근거표에서 찾은 오탐을 막는 회귀 시험 (runs/261205-demo S1, classroom-shading-2 S2, compare B1 S3)
+const C1_EFFECT = "| 전문 | 포함 | 불일치 | 미확인 | 실측 | 참고 근거 |";
+const C4_EFFECT = "| 전문 | 좁음 | 일치 | 일치 | 실측 | 참고 근거 |";
+const S1_REVIEW = "| S1 | 참고 근거 | 참고 근거 | 일치 | — |";
+
+test("지표 불일치로 문장 지표의 효과값이 없으면 효과 출처 미확인이어도 참고 근거로 남는다", () => {
+  assert.ok(example.includes(C1_EFFECT));
+  assert.deepEqual(lint(example.replace(C1_EFFECT, "| 전문 | 포함 | 불일치 | 미확인 | 미확인 | 참고 근거 |")).errors, []);
+});
+
+test("지표가 일치하는데 효과 출처가 미확인이면 참고 근거로 남길 수 없다", () => {
+  assert.ok(example.includes(C4_EFFECT));
+  assert.match(errs(example.replace(C4_EFFECT, "| 전문 | 좁음 | 일치 | 일치 | 미확인 | 참고 근거 |")), /S4.*미확인이면 보류/);
+});
+
+test("대조표 판정 칸 뒤의 괄호 메모는 허용한다", () => {
+  assert.ok(example.includes(S1_REVIEW));
+  assert.deepEqual(lint(example.replace(S1_REVIEW, "| S1 | 참고 근거 (지표 불일치) | 참고 근거（검수） | 일치 | — |")).errors, []);
+});
+
+test("대조표 판정 칸이 허용 판정으로 시작하지 않으면 오류다", () => {
+  assert.match(errs(example.replace(S1_REVIEW, "| S1 | 대체로 참고 근거 | 참고 근거 | 일치 | — |")), /S1.*결과가 일치/);
+});
