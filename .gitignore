@@ -1,0 +1,11 @@
+# 원문·개인 자료와 실행 기록은 올리지 않는다
+private/
+runs/
+*.pdf
+*.zip
+# 인증정보·개인 설정
+.env
+.env.*
+.claude/settings.local.json
+.claude/settings.json
+node_modules/
