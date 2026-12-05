@@ -54,3 +54,5 @@ node --test tests/lint.test.mjs
 | 조윤제 (`yunzecho-eng`) | 실측·시뮬레이션 및 냉방 지표 판정 사례 검증, 본인 브랜치에서 PR 작성 |
 
 팀 검증에서는 같은 문장과 논문을 각자 먼저 읽고 판정합니다. 결과를 대조한 뒤 판정이 갈린 행, 원문 위치, 판단 이유와 기준 수정안을 PR에 남깁니다. 외부 기여자는 가상 또는 공유 가능한 사례의 입력, 기대 판정과 실제 판정, Claude Code 버전을 함께 알려 주세요. 원본 PDF, `private/`와 `runs/`는 올리지 않습니다.
+
+이슈는 [판정 이견](.github/ISSUE_TEMPLATE/verdict-disagreement.md)과 [새 판정 사례](.github/ISSUE_TEMPLATE/new-case.md) 양식을 씁니다. 이슈가 시험과 기준 변경으로 이어지는 과정은 [개선 절차](docs/improvement-loop.md)에 있습니다.

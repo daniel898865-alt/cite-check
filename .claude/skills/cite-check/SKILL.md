@@ -67,7 +67,7 @@ argument-hint: '--demo [en|ko] or "research claim" [PDF | DOI | URL ...]'
 - 문서 상단 상태는 `검토 초안`. 맨 아래 '사람 확인' 칸(확인자, 일시, 원문을 다시 열어 본 행, 결정)은 비워 둔다.
 
 ### 6단계 — 규칙 점검
-데모는 대조를 마친 뒤 `examples/guard-test-evidence.md`의 기대 판정과 비교해 차이를 보고한다. Node.js가 있으면 실행한다(없으면 criteria.md의 점검표로 손으로 확인하고 그 사실을 기록):
+데모는 대조를 마친 뒤 **저장소 루트**의 `examples/guard-test-evidence.md`(스킬 폴더 안이 아님)의 기대 판정과 비교해 차이를 보고한다. Node.js가 있으면 실행한다(없으면 criteria.md의 점검표로 손으로 확인하고 그 사실을 기록):
 ```
 node .claude/skills/cite-check/scripts/lint-evidence.mjs runs/<실행폴더>/evidence.md
 ```
