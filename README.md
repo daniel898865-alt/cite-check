@@ -4,7 +4,7 @@
 
 Cite Check is a Claude Code skill for **citation verification and claim-to-evidence checking**. Give it one research claim and sources. It checks what those sources studied, measured, and found, then asks a separate read-only reviewer to check the same evidence. It saves a Markdown report with source locations, reasons, and disagreements for your review.
 
-[한국어 사용 안내](README.ko.md) · [Example report](examples/guard-test-evidence.md)
+[한국어 사용 안내](README.ko.md) · [Example report](examples/guard-test-evidence.md) · [Semester presentation and offline demo (Korean)](docs/presentation/README.md)
 
 | Your claim | What the paper measured | Verdict |
 | --- | --- | --- |
