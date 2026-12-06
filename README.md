@@ -46,6 +46,16 @@ Put a paper you can access in `private/`. Pass a DOI, URL, or local PDF, Markdow
 /cite-check "Exterior shading lowered cooling electricity in the two classrooms studied." "private/my paper.pdf"
 ```
 
+**Many citations at once.** List claims and their sources in a table (see [batch input](.claude/skills/cite-check/templates/batch-input.md)) and run:
+
+```text
+/cite-check --batch private/my-manuscript-claims.md
+```
+
+Each claim gets its own reviewed evidence table, and `summary.md` puts unsupported claims, holds, and retracted sources first.
+
+**Any field, Korean or English.** The rules compare the claim with what the source actually studied: scope, outcome, direction, numbers, and study design — *measured* (experiment or installed intervention), *observational* (association only), or *simulation*. A causal claim needs measured effects; an association claim may use observational data; an estimate may use a model. Retracted papers are excluded. Ask in English to get an English report ([template](.claude/skills/cite-check/templates/evidence-table.en.md)).
+
 If your session has search access, a claim alone can start a search for up to five public papers. Cite Check records unavailable sources and asks for a local file or accessible link when it needs one. Reports and drafts are saved under `runs/<date>-<topic>/`. Git ignores `runs/` and `private/`.
 
 | In the report | Meaning |
@@ -53,6 +63,7 @@ If your session has search access, a claim alone can start a search for up to fi
 | `직접 근거 후보` | Direct evidence candidate. A human decides whether to cite. |
 | `참고 근거` | Background evidence. Check which aspect of the claim differs. |
 | `보류` | Hold. Source access, evidence, or review needs attention. |
+| `제외` | Exclude. Retracted, or unrelated to the claim. |
 | `원문 위치` / `검수` | Source location / reviewer status. |
 | `상태: 검토 초안` | Draft pending human review. |
 
@@ -67,4 +78,4 @@ The main output is `evidence.md`. The same run keeps the source list, the writer
 
 ## Test and contribute
 
-Run `node --test tests/lint.test.mjs` for repeatable report-checker tests. When reporting an issue or proposing a rule change, include a fictional or shareable claim, the expected and actual verdicts, and your Claude Code version. Keep private drafts and papers off GitHub. See the [team workflow](README.ko.md#협업과-기여), the issue templates, and the [improvement loop](docs/improvement-loop.md).
+Run `node --test tests/lint.test.mjs tests/eval-score.test.mjs` for repeatable checker and evaluation-set tests. The [evaluation set](eval/README.md) compares plain Claude with Cite Check on 28 claim–source pairs. When reporting an issue or proposing a rule change, include a fictional or shareable claim, the expected and actual verdicts, and your Claude Code version. Keep private drafts and papers off GitHub. See the [team workflow](README.ko.md#협업과-기여), the issue templates, and the [improvement loop](docs/improvement-loop.md).

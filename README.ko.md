@@ -30,16 +30,18 @@ claude
 /cite-check "이 학교의 실험 교실 2실 비교에서 외부 차양을 설치한 교실의 냉방 전력 사용량이 낮았다." "private/내 논문.pdf"
 ```
 
+- **여러 인용을 한 번에:** [일괄 입력 양식](.claude/skills/cite-check/templates/batch-input.md)에 문장과 원문을 표로 적고 `/cite-check --batch <파일>`로 실행합니다. 문장마다 검수된 근거표가 생기고, `summary.md`에 근거가 없는 문장·보류·철회 논문이 맨 위에 모입니다.
+- **분야 무관·한영 지원:** 대상·지표·방향·수치와 연구 설계(실측·관찰·시뮬레이션)를 문장의 주장 유형(관측·연관·추정)과 대조합니다. 인과 주장에는 실측, 연관 주장에는 관찰 연구까지, 추정에는 모델 값까지 허용합니다. 철회 논문은 `제외`합니다. 영어로 요청하면 [영문 근거표](.claude/skills/cite-check/templates/evidence-table.en.md)를 씁니다.
 - 문장만 주고 검색 기능을 쓸 수 있다면 공개된 논문을 최대 5편까지 찾아봅니다. 원문에 접근하지 못한 자료는 보류하고, 진행에 필요한 원문을 요청합니다.
 - `runs/<날짜>-<주제>/evidence.md`에 근거표가 남습니다. 같은 폴더에 출처, 작성자 판정, 독립 검수 기록을 저장합니다. 받은 PDF는 `private/`에 넣고 두 폴더 모두 Git 커밋에서 제외합니다.
-- **직접 근거 후보**는 사람이 최종 인용을 판단할 자료, **참고 근거**는 대상·지표·범위가 일부 다른 자료, **보류**는 원문 또는 판단 근거를 더 확인할 자료입니다.
+- **직접 근거 후보**는 사람이 최종 인용을 판단할 자료, **참고 근거**는 대상·지표·범위가 일부 다른 자료, **보류**는 원문 또는 판단 근거를 더 확인할 자료, **제외**는 철회되었거나 문장과 무관한 자료입니다.
 - `/cite-check`가 목록에 없거나 검수관을 실행하지 못하면 복제한 저장소 루트를 열고 새 세션을 시작합니다. Node.js가 없으면 [판정 기준의 수작업 점검표](.claude/skills/cite-check/references/criteria.md)를 사용합니다.
 
 아래 명령으로 예제 근거표와 검사기 시험을 실행할 수 있습니다.
 
 ```sh
 node .claude/skills/cite-check/scripts/lint-evidence.mjs examples/guard-test-evidence.md
-node --test tests/lint.test.mjs
+node --test tests/lint.test.mjs tests/eval-score.test.mjs
 ```
 
 검사기는 표의 판정·대조·사람 확인 기록과 로컬 파일 경로를 점검합니다. 논문 내용과 외부 링크는 원문을 열어 확인하세요.
