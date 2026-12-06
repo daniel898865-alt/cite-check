@@ -1,6 +1,6 @@
 # Cite Check · 이 논문, 여기 인용해도 될까?
 
-[English README](README.md) · [근거표 예시](examples/guard-test-evidence.md) · [판정 기준](.claude/skills/cite-check/references/criteria.md)
+[English README](README.md) · [근거표 예시](examples/guard-test-evidence.md) · [판정 기준](.claude/skills/cite-check/references/criteria.md) · [기말 발표와 오프라인 시연](docs/presentation/README.md)
 
 **연구 문장 한 줄을 주면 논문 원문 어디까지가 그 주장을 뒷받침하는지 확인합니다.** 교실 온도만 낮아진 연구를 ‘냉방 전력이 줄었다’는 문장에 붙이면, 측정 지표가 달라 **참고 근거**로 표시합니다. 읽기 전용 검수관이 작성자의 판단을 보지 않고 같은 원문을 확인합니다. 결과에는 판정·이유·원문 위치가 남습니다.
 
