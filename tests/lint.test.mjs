@@ -163,3 +163,21 @@ test("v2: 영문 근거표도 같은 규칙으로 통과한다", () => {
 test("v2: 영문 근거표에서도 관측 주장의 시뮬레이션 직접 근거를 막는다", () => {
   assert.match(lint(EN.replace("| Match | Measured | Direct", "| Match | Simulation | Direct")).errors.join("\n"), /S1.*관측/);
 });
+
+test("빠른 선별: 참고 근거·보류 행을 미검수로 두고 직접 근거만 검수한 근거표는 통과한다", () => {
+  const lines = example.split(/\r?\n/);
+  let text = example;
+  for (const id of ["S1", "S3", "S4", "S2"]) {
+    const review = lines.find(line => line.startsWith(`| ${id} |`) && !line.includes("tests/cases"));
+    const evidence = lines.find(line => line.startsWith(`| ${id} |`) && line.includes("tests/cases"));
+    const writer = review.split("|")[2].trim();
+    text = text.replace(review, `| ${id} | ${writer} | — | 미검수 | 미확인 |`).replace(evidence, evidence.replace(/\| 일치 \|\s*$/, "| 미검수 |"));
+  }
+  assert.deepEqual(lint(text).errors, []);
+});
+
+test("빠른 선별이라도 직접 근거 후보를 미검수로 두면 보류로 내려야 한다", () => {
+  const review = example.split(/\r?\n/).find(line => line.startsWith("| S5 |") && !line.includes("tests/cases"));
+  const text = example.replace(review, "| S5 | 직접 근거 후보 | — | 미검수 | 미확인 |").replace(/(\| p\.3 2\.1–2\.3, p\.6 표 2 \| [^|]*\|) 일치 \|/, "$1 미검수 |");
+  assert.match(lint(text).errors.join("\n"), /S5/);
+});

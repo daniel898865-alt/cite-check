@@ -30,6 +30,13 @@ claude
 /cite-check "이 학교의 실험 교실 2실 비교에서 외부 차양을 설치한 교실의 냉방 전력 사용량이 낮았다." "private/내 논문.pdf"
 ```
 
+- **원고 통째로:** `/cite-check --manuscript <원고.md|.tex> [--bib refs.bib]`
+  - 인용이 달린 문장을 자동으로 뽑습니다. 인용 형식은 `[@key]`·`\cite{}`·`[1]`·`(저자, 연도)`를 지원합니다.
+  - 모든 DOI를 Crossref로 확인합니다: 실제로 있는지, 제목·저자·연도가 맞는지, **철회됐는지**.
+  - 그다음 빠른 선별로 일괄 점검합니다.
+  - 실제 논문 2편, 철회 논문 1편, 존재하지 않는 DOI 1개를 인용한 [예제 원고](examples/manuscript-sample.md)로 해 볼 수 있습니다.
+  - 서지 확인만 따로 돌릴 수도 있습니다: `node .claude/skills/cite-check/scripts/check-refs.mjs refs.bib`
+- **빠른 선별:** `--quick`을 붙이면 직접 근거 후보와 판단이 어려운 보류만 독립 검수합니다. 어차피 인용하지 않을 행은 검수를 생략해 시간과 사용량을 줄입니다.
 - **여러 인용을 한 번에:** [일괄 입력 양식](.claude/skills/cite-check/templates/batch-input.md)에 문장과 원문을 표로 적고 `/cite-check --batch <파일>`로 실행합니다. 문장마다 검수된 근거표가 생기고, `summary.md`에 근거가 없는 문장·보류·철회 논문이 맨 위에 모입니다.
 - **분야 무관·한영 지원:** 대상·지표·방향·수치와 연구 설계(실측·관찰·시뮬레이션)를 문장의 주장 유형(관측·연관·추정)과 대조합니다. 인과 주장에는 실측, 연관 주장에는 관찰 연구까지, 추정에는 모델 값까지 허용합니다. 철회 논문은 `제외`합니다. 영어로 요청하면 [영문 근거표](.claude/skills/cite-check/templates/evidence-table.en.md)를 씁니다.
 - 문장만 주고 검색 기능을 쓸 수 있다면 공개된 논문을 최대 5편까지 찾아봅니다. 원문에 접근하지 못한 자료는 보류하고, 진행에 필요한 원문을 요청합니다.
@@ -41,7 +48,7 @@ claude
 
 ```sh
 node .claude/skills/cite-check/scripts/lint-evidence.mjs examples/guard-test-evidence.md
-node --test tests/lint.test.mjs tests/eval-score.test.mjs
+node --test tests/*.test.mjs
 ```
 
 검사기는 표의 판정·대조·사람 확인 기록과 로컬 파일 경로를 점검합니다. 논문 내용과 외부 링크는 원문을 열어 확인하세요.
