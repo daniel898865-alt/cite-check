@@ -20,7 +20,7 @@ v1 결과([results/v1](results/v1/README.md))는 앞의 28쌍으로 측정했습
 | R11–R13 | 3 | 실제 공개 논문 S4 (PLOS Medicine 집락 무작위 시험, PMC 본문) | 의학 |
 | R14–R16 | 3 | 실제 공개 논문 S5 (Cureus 횡단 연구, PMC 본문) | 교육 |
 
-- 문장: [claims.md](claims.md) (K0–K19)
+- 문장: [claims.md](claims.md) (K0–K25)
 - 쌍 목록: [pairs.csv](pairs.csv). `trap` 열에 함정 설명이 있으므로 **라벨 작업자와 실행 세션은 열지 않습니다.**
 - 실제 논문 서지: [real/sources.md](real/sources.md)
 
@@ -38,7 +38,7 @@ Claude 잠정 정답([gold/claude-draft.csv](gold/claude-draft.csv)) 기준 분�
 ## 1단계 — 사람 정답 만들기 (강태화·조윤제)
 
 1. 각자 [gold/labeling-sheet.csv](gold/labeling-sheet.csv)를 복사해 `gold/human-<이름>.csv`로 둡니다.
-2. 아래 자료만 보고 **서로의 판정을 보지 않은 채** 28행을 채웁니다.
+2. 아래 자료만 보고 **서로의 판정을 보지 않은 채** 34행을 채웁니다.
    - 볼 자료: `claims.md`, 원문(가상 논문 파일, 실제 논문 PDF)
    - 열지 않을 자료: `pairs.csv`의 trap 열, `claude-draft.csv`
    - 채울 칸:
@@ -85,5 +85,5 @@ node eval/score.mjs --gold eval/gold/human.csv --pred eval/predictions/B-citeche
 
 ## 한계
 - 가상 논문과 함정은 스킬을 만든 쪽(Claude)이 썼습니다. B 조건에 유리하게 설계됐을 수 있으므로, 실제 논문 쌍(R)과 나눠서 봅니다(`--set real`).
-- 실제 논문은 3편뿐이고 모두 같은 분야입니다. 쌍 28개로는 비율 차이를 일반화하기 어렵습니다.
+- 실제 논문은 5편(건물 에너지 3, 의학 1, 교육 1)뿐입니다. 쌍 34개로는 비율 차이를 일반화하기 어렵습니다.
 - 사람 정답이 나오기 전의 채점(Claude 초안 기준)은 잠정 결과로만 표시합니다.

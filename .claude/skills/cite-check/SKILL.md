@@ -10,7 +10,9 @@ argument-hint: '--demo [en|ko] | --manuscript <draft.md|.tex|.docx> [--bib refs.
 
 ## 시작
 
-- 입력 `$ARGUMENTS`가 `--demo`, `--demo en` 또는 `--demo ko`이면 프로젝트 루트의 `tests/cases/claim.md`와 `tests/cases/sources/C1.md`~`C5.md`로 아래 전체 절차를 실행한다. 기대 근거표는 검수와 대조가 끝난 뒤에만 비교한다. 외부 검색 없이 실행하며 모든 산출물과 보고에 가상 자료임을 표시한다.
+**경로:** 이 스킬의 스크립트·기준·양식은 `${CLAUDE_SKILL_DIR}`(이 SKILL.md가 있는 폴더) 아래에 있다. 저장소를 복제해 쓰면 `.claude/skills/cite-check`, 플러그인으로 설치하면 플러그인 캐시 안의 같은 폴더다. 명령에 `${CLAUDE_SKILL_DIR}`가 그대로 남아 있으면 이 SKILL.md가 있는 폴더 경로로 바꿔 실행한다. 데모 자료(`tests/cases/`)와 기대 근거표(`examples/`)는 이 폴더에서 세 단계 위(`${CLAUDE_SKILL_DIR}/../../../`), 즉 저장소·플러그인 루트에 있다. 실행 기록 `runs/`와 사용자 원문 `private/`는 사용자가 연 프로젝트 폴더에 만든다.
+
+- 입력 `$ARGUMENTS`가 `--demo`, `--demo en` 또는 `--demo ko`이면 저장소·플러그인 루트의 `tests/cases/claim.md`와 `tests/cases/sources/C1.md`~`C5.md`(위 '경로' 참고)로 아래 전체 절차를 실행한다. 기대 근거표는 검수와 대조가 끝난 뒤에만 비교한다. 외부 검색 없이 실행하며 모든 산출물과 보고에 가상 자료임을 표시한다.
 - 입력이 `--batch <파일>`이면 아래 '일괄 점검' 절을, `--manuscript <원고>`이면 '원고 점검' 절을 따른다.
 - `--quick`이 붙으면 4단계를 '빠른 선별' 규칙으로 줄인다(아래). 일괄·원고 점검과 함께 쓸 수 있다.
 - 일반 실행에서는 첫 따옴표 안을 연구 문장으로 읽는다. 그 뒤로 PDF·Markdown·TXT 경로, DOI, HTTP(S) 링크를 받는다. 공백이 있는 경로는 따옴표 단위로 읽는다. 연구 문장이 없거나 입력에서 구별하기 어렵다면 문장 하나만 요청한다.
@@ -44,7 +46,7 @@ argument-hint: '--demo [en|ko] | --manuscript <draft.md|.tex|.docx> [--bib refs.
 ### 2단계 — 자료 확보 (`sources/S1.md` …)
 - **먼저 서지를 확인한다.** DOI나 BibTeX가 있으면 원문을 읽기 전에 실행한다(네트워크가 없으면 건너뛰고 log.md에 적는다):
   ```
-  node .claude/skills/cite-check/scripts/check-refs.mjs <DOI ... | refs.bib>
+  node "${CLAUDE_SKILL_DIR}/scripts/check-refs.mjs" <DOI ... | refs.bib>
   ```
   결과를 `sources/refs-check.md`에 저장하고 판정에 반영한다. `철회` → `제외`. `DOI 없음`·`서지 불일치` → 원문으로 확인될 때까지 `보류`(이유에 Crossref 결과를 적는다). `정정·우려 공지` → 공지를 읽고 해당 결과가 바뀌었는지 판정 이유에 적는다. 이 검사는 서지만 본다. 원문이 문장을 지지하는지는 3단계에서 판단한다.
 - **직접 받은 자료부터 읽는다.** 로컬 Markdown·TXT는 본문과 열람 범위를 대조한다. PDF는 Read 도구로 읽는다. `pages` 인자는 쪽 렌더링 도구(pdftoppm)가 없으면 실패하므로, 실패하면 `pages` 없이 전체를 읽고 쪽 번호는 PDF 머리말("n of N")로 적는다. 검수자 프롬프트에도 같은 안내를 넣는다.
@@ -62,11 +64,11 @@ argument-hint: '--demo [en|ko] | --manuscript <draft.md|.tex|.docx> [--bib refs.
 - 다 쓰면 파일 저장 시각을 `log.md`에 남긴다. 이 시점에 `검수` 칸은 비워 둔다.
 
 ### 4단계 — 독립 검수 (`reviewer.md`)
-- Agent 도구로 `subagent_type: "cite-reviewer"`를 호출한다. 넘기는 것은 **문장(claim.md 경로)과 sources/ 경로뿐**이다. writer.md 경로나 작성자 판정·이유를 프롬프트에 넣지 않는다.
+- Agent 도구로 `subagent_type: "cite-reviewer"`를 호출한다(플러그인으로 설치했으면 이름이 `cite-check:cite-reviewer`다. 목록에 있는 쪽을 쓴다). 넘기는 것은 **문장(claim.md 경로), sources/ 경로, 판정 기준 경로(`${CLAUDE_SKILL_DIR}/references/criteria.md`)뿐**이다. writer.md 경로나 작성자 판정·이유를 프롬프트에 넣지 않는다.
 - 검수 에이전트는 Read·Grep·Glob·WebFetch만 가진다(파일 수정 불가). 결과는 응답으로 돌려주고, 작성자가 그 응답을 **수정 없이** `reviewer.md`에 저장한다.
 - 검수자가 보고한 '열어 본 파일·URL 목록'에 작성자 결과나 데모 기대 결과가 있거나 열람 범위를 확인할 수 없으면 `미검수` 처리한다.
 - `cite-reviewer`를 부를 수 없으면(예: 에이전트 파일을 만든 그 세션 — 새 에이전트는 다음 세션부터 로드됨):
-  1. Write·Edit·Bash가 **없는** 다른 에이전트(예: ta-kit 설치 시 `ta-kit:ta-reviewer`)가 있으면, 프롬프트에서 `.claude/agents/cite-reviewer.md`를 먼저 읽고 그 지침과 형식만 따르게 해서 실행한다. log.md에 '대체 호스트 사용'과 그 에이전트의 도구 제한을 적는다.
+  1. Write·Edit·Bash가 **없는** 다른 에이전트(예: ta-kit 설치 시 `ta-kit:ta-reviewer`)가 있으면, 프롬프트에서 검수관 지침 파일(저장소·플러그인 루트의 `.claude/agents/cite-reviewer.md`)을 먼저 읽고 그 지침과 형식만 따르게 해서 실행한다. log.md에 '대체 호스트 사용'과 그 에이전트의 도구 제한을 적는다.
   2. 그런 에이전트도 없으면 쓰기 도구가 있는 일반 에이전트로 대신하지 않는다. 모든 행의 검수를 `미검수`로 둔다.
 
 #### 빠른 선별(`--quick`)
@@ -86,15 +88,15 @@ argument-hint: '--demo [en|ko] | --manuscript <draft.md|.tex|.docx> [--bib refs.
 - 문서 상단 상태는 `검토 초안`. 맨 아래 '사람 확인' 칸(확인자, 일시, 원문을 다시 열어 본 행, 결정)은 비워 둔다.
 
 ### 6단계 — 규칙 점검
-데모는 대조를 마친 뒤 **저장소 루트**의 `examples/guard-test-evidence.md`(스킬 폴더 안이 아님)의 기대 판정과 비교해 차이를 보고한다. Node.js가 있으면 실행한다(없으면 criteria.md의 점검표로 손으로 확인하고 그 사실을 기록):
+데모는 대조를 마친 뒤 **저장소·플러그인 루트**의 `examples/guard-test-evidence.md`(스킬 폴더 안이 아님)의 기대 판정과 비교해 차이를 보고한다. Node.js가 있으면 실행한다(없으면 criteria.md의 점검표로 손으로 확인하고 그 사실을 기록):
 ```
-node .claude/skills/cite-check/scripts/lint-evidence.mjs runs/<실행폴더>/evidence.md
+node "${CLAUDE_SKILL_DIR}/scripts/lint-evidence.mjs" runs/<실행폴더>/evidence.md
 ```
 오류가 나면 근거를 재확인해 표를 고치거나 보류한다. 이 검사는 표의 일관성을 확인한다. 원문이 문장을 실제로 지지하는지는 읽어서 판단한다. 오류를 지우려고 칸을 추정으로 채우지 않는다.
 
 이어서 인용문을 원문과 대조한다.
 ```
-node .claude/skills/cite-check/scripts/verify-quotes.mjs runs/<실행폴더>/evidence.md
+node "${CLAUDE_SKILL_DIR}/scripts/verify-quotes.mjs" runs/<실행폴더>/evidence.md
 ```
 - `불일치`: 따옴표 안 글이 원문과 다르다. 원문을 다시 열어 글자 그대로 고치거나 따옴표를 빼고 요약으로 바꾼다. 수치가 달랐다면 판정도 다시 본다.
 - `대조 불가`: PDF에 텍스트 사본이 없다. 검수관 대조로 갈음했다고 log.md에 적는다.
@@ -118,10 +120,10 @@ node .claude/skills/cite-check/scripts/verify-quotes.mjs runs/<실행폴더>/evi
 
 1. **인용 추출:** 실행 폴더 `runs/<YYMMDD>-manuscript-<짧은-이름>/`를 만들고 아래를 실행한다.
    ```
-   node .claude/skills/cite-check/scripts/extract-claims.mjs <원고> [--bib refs.bib] --out runs/<폴더>/claims.md
+   node "${CLAUDE_SKILL_DIR}/scripts/extract-claims.mjs" <원고> [--bib refs.bib] --out runs/<폴더>/claims.md
    ```
    Zotero·EndNote 같은 인용 관리자 필드는 화면에 보이는 인용 글자(`[1]`, `(Kim, 2020)`)로 읽는다. 인용 형식은 `[@key]`, `\cite{}`, `[1]`, `(저자, 연도)`를 지원한다. 원문은 BibTeX나 원고 끝 참고문헌 목록에서 연결한다. 뽑힌 문장 수와 '원문을 찾지 못한 인용'을 사용자에게 보여 준다. 문장이 잘못 잘렸거나 원문이 비어 있으면 고칠 기회를 한 번 준다.
-2. **서지 확인:** `node .claude/skills/cite-check/scripts/check-refs.mjs runs/<폴더>/claims.md`(BibTeX가 있으면 그 파일도)를 실행하고 `refs-check.md`로 저장한다. `철회`인 원문만 인용한 행은 원문을 읽지 않고 바로 `제외`로 기록한다. `DOI 없음`·`서지 불일치` 원문은 사용자에게 먼저 알린다.
+2. **서지 확인:** `node "${CLAUDE_SKILL_DIR}/scripts/check-refs.mjs" runs/<폴더>/claims.md`(BibTeX가 있으면 그 파일도)를 실행하고 `refs-check.md`로 저장한다. `철회`인 원문만 인용한 행은 원문을 읽지 않고 바로 `제외`로 기록한다. `DOI 없음`·`서지 불일치` 원문은 사용자에게 먼저 알린다.
 3. **원문 확보:** DOI만 있는 원문은 2단계의 열람 절차로 연다. 열지 못한 원문은 목록으로 모아 PDF를 `private/`에 두거나 링크를 달라고 한 번에 요청한다.
 4. **일괄 점검:** `claims.md`를 입력으로 '일괄 점검' 절을 실행한다. 원고는 인용이 많으므로 사용자가 따로 원하지 않으면 `--quick`(빠른 선별)을 기본으로 쓴다.
 5. **보고:** `summary.md` 맨 위에 네 묶음을 둔다.
@@ -136,8 +138,8 @@ node .claude/skills/cite-check/scripts/verify-quotes.mjs runs/<실행폴더>/evi
 
 결과를 지도교수·공동저자에게 보낼 파일로 만들어 달라고 하면(또는 일괄·원고 점검을 마친 뒤 원하면) 아래를 실행한다. 실행 폴더를 주면 그 아래 evidence.md를 모두 모은다.
 ```
-node .claude/skills/cite-check/scripts/export-report.mjs runs/<폴더> --out runs/<폴더>/report.html
-node .claude/skills/cite-check/scripts/export-report.mjs runs/<폴더> --out runs/<폴더>/report.docx
+node "${CLAUDE_SKILL_DIR}/scripts/export-report.mjs" runs/<폴더> --out runs/<폴더>/report.html
+node "${CLAUDE_SKILL_DIR}/scripts/export-report.mjs" runs/<폴더> --out runs/<폴더>/report.docx
 ```
 HTML은 외부 자원 없이 한 파일로 열리고 인쇄할 수 있다. Word는 문장별 근거표와 문장 수정 제안을 담는다. 두 형식 모두 사람 확인 전이면 맨 위에 '검토 초안'을 표시한다. 보고서는 근거표의 사본이므로 판정을 고칠 때는 evidence.md를 고치고 다시 내보낸다.
 

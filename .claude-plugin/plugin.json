@@ -1,0 +1,12 @@
+{
+  "name": "cite-check",
+  "version": "2.1.0",
+  "description": "Check whether a source actually supports a research claim: scope, outcome, direction, numbers and study design, with a read-only independent reviewer, retraction/DOI checks, quote verification, Word manuscripts and HTML/Word reports.",
+  "author": { "name": "Kang Taehwa, Cho Yunze" },
+  "homepage": "https://github.com/daniel898865-alt/cite-check",
+  "repository": "https://github.com/daniel898865-alt/cite-check",
+  "license": "MIT",
+  "keywords": ["citation", "evidence", "reference-check", "retraction", "research", "academic-writing"],
+  "skills": ["./.claude/skills/"],
+  "agents": ["./.claude/agents/cite-reviewer.md"]
+}

@@ -22,6 +22,17 @@ claude
 
 가상 논문 5편이 자동으로 선택됩니다. 검수관 실행이 정상이라면 **직접 근거 후보 1건, 참고 근거 3건, 보류 1건**을 기대합니다. 새로 생성된 `runs/`의 근거표와 [기대 결과](examples/guard-test-evidence.md)를 비교해 보세요.
 
+### 플러그인으로 설치(다른 프로젝트에서도 쓰기)
+
+Claude Code 입력칸에서 실행합니다.
+
+```text
+/plugin marketplace add daniel898865-alt/cite-check
+/plugin install cite-check@cite-check
+```
+
+자기 프로젝트에서 새 세션을 열고 `/cite-check:cite-check --demo`로 확인합니다. 스킬과 읽기 전용 검수관(`cite-check:cite-reviewer`)이 함께 설치되고, 근거표는 연 프로젝트의 `runs/`에 저장됩니다. 저장소가 비공개인 동안에는 접근 권한이 있는 계정으로 Git 로그인이 되어 있어야 합니다(HTTPS: `gh auth login` 후 `gh auth setup-git`). 이 저장소를 복제해 그 안에서 쓰면 플러그인은 필요 없습니다.
+
 ## 내 논문으로 실행
 
 공백이 있는 파일 경로는 따옴표에 넣습니다. PDF, Markdown, TXT, DOI, URL을 입력할 수 있습니다.
@@ -30,7 +41,8 @@ claude
 /cite-check "이 학교의 실험 교실 2실 비교에서 외부 차양을 설치한 교실의 냉방 전력 사용량이 낮았다." "private/내 논문.pdf"
 ```
 
-- **원고 통째로:** `/cite-check --manuscript <원고.md|.tex> [--bib refs.bib]`
+- **원고 통째로:** `/cite-check --manuscript <원고.docx|.md|.tex> [--bib refs.bib]`
+  - Word(.docx) 원고를 그대로 넣을 수 있습니다. 제목 스타일, 참고문헌 자동 번호, Zotero·EndNote 인용 필드의 보이는 글자를 읽습니다.
   - 인용이 달린 문장을 자동으로 뽑습니다. 인용 형식은 `[@key]`·`\cite{}`·`[1]`·`(저자, 연도)`를 지원합니다.
   - 모든 DOI를 Crossref로 확인합니다: 실제로 있는지, 제목·저자·연도가 맞는지, **철회됐는지**.
   - 그다음 빠른 선별로 일괄 점검합니다.
@@ -39,6 +51,8 @@ claude
 - **빠른 선별:** `--quick`을 붙이면 직접 근거 후보와 판단이 어려운 보류만 독립 검수합니다. 어차피 인용하지 않을 행은 검수를 생략해 시간과 사용량을 줄입니다.
 - **여러 인용을 한 번에:** [일괄 입력 양식](.claude/skills/cite-check/templates/batch-input.md)에 문장과 원문을 표로 적고 `/cite-check --batch <파일>`로 실행합니다. 문장마다 검수된 근거표가 생기고, `summary.md`에 근거가 없는 문장·보류·철회 논문이 맨 위에 모입니다.
 - **분야 무관·한영 지원:** 대상·지표·방향·수치와 연구 설계(실측·관찰·시뮬레이션)를 문장의 주장 유형(관측·연관·추정)과 대조합니다. 인과 주장에는 실측, 연관 주장에는 관찰 연구까지, 추정에는 모델 값까지 허용합니다. 철회 논문은 `제외`합니다. 영어로 요청하면 [영문 근거표](.claude/skills/cite-check/templates/evidence-table.en.md)를 씁니다.
+- **인용문 대조:** 근거표의 따옴표 안 글은 원문에 글자 그대로 있어야 합니다. `node .claude/skills/cite-check/scripts/verify-quotes.mjs runs/<폴더>/evidence.md`가 원문과 대조해, 요약을 인용처럼 쓴 곳을 찾아냅니다.
+- **보고서 내보내기:** `node .claude/skills/cite-check/scripts/export-report.mjs runs/<폴더> --out report.html`(또는 `report.docx`)로 근거표를 지도교수·공동저자에게 보낼 HTML·Word 파일로 만듭니다. 일괄·원고 점검 폴더를 주면 모든 문장을 한 보고서에 모읍니다.
 - 문장만 주고 검색 기능을 쓸 수 있다면 공개된 논문을 최대 5편까지 찾아봅니다. 원문에 접근하지 못한 자료는 보류하고, 진행에 필요한 원문을 요청합니다.
 - `runs/<날짜>-<주제>/evidence.md`에 근거표가 남습니다. 같은 폴더에 출처, 작성자 판정, 독립 검수 기록을 저장합니다. 받은 PDF는 `private/`에 넣고 두 폴더 모두 Git 커밋에서 제외합니다.
 - **직접 근거 후보**는 사람이 최종 인용을 판단할 자료, **참고 근거**는 대상·지표·범위가 일부 다른 자료, **보류**는 원문 또는 판단 근거를 더 확인할 자료, **제외**는 철회되었거나 문장과 무관한 자료입니다.
