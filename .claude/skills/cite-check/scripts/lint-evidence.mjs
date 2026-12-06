@@ -8,25 +8,53 @@ const EVIDENCE = ["ID", "논문(저자, 연도)", "DOI/링크", "열람", "대�
 const REVIEW = ["ID", "작성자 판정", "검수자 판정", "결과", "사람이 볼 곳"];
 const DIRECT = "직접 근거 후보";
 const HOLD = "보류";
-const VERDICTS = [DIRECT, "참고 근거", HOLD];
+const EXCLUDE = "제외";
+const VERDICTS = [DIRECT, "참고 근거", HOLD, EXCLUDE];
+const CLAIM_TYPES = ["관측", "연관", "추정"];
+// 주장 유형별로 직접 근거 후보가 될 수 있는 효과 출처.
+// 관측(인과·효과 주장)은 개입을 실제로 측정한 결과만, 연관 주장은 관찰 연구도, 추정 주장은 모델 값도 허용한다.
+const DIRECT_SOURCES = { 관측: ["실측"], 연관: ["실측", "관찰"], 추정: ["실측", "관찰", "시뮬레이션", "혼합"] };
 const ALLOWED = {
   열람: ["전문", "초록만", "열람 실패"],
   대상: ["포함", "좁음", "다름", "미확인"],
   지표: ["일치", "불일치", "미확인"],
   방향: ["일치", "반대", "혼합", "미확인"],
-  "효과 출처": ["실측", "시뮬레이션", "혼합", "미확인"],
+  "효과 출처": ["실측", "관찰", "시뮬레이션", "혼합", "미확인"],
   판정: VERDICTS,
   검수: ["일치", "충돌", "미검수"],
 };
-const EMPTYISH = /^(?:|-|—|미확인|추정|\?|n\/a|없음)$/i;
+const EMPTYISH = /^(?:|-|—|미확인|추정|\?|n\/a|없음|unverified|not verified|none)$/i;
+
+// 영문 표 지원: 열 이름·절 제목·정해진 값을 한국어 표기로 바꿔 같은 규칙으로 검사한다.
+const ALIASES = new Map(Object.entries({
+  "source (authors, year)": "논문(저자, 연도)", "paper (authors, year)": "논문(저자, 연도)", "doi/link": "DOI/링크",
+  access: "열람", scope: "대상", population: "대상", outcome: "지표", metric: "지표", direction: "방향",
+  "effect source": "효과 출처", verdict: "판정", reason: "판정 이유", location: "원문 위치", "source location": "원문 위치",
+  limits: "적용 한계", limitations: "적용 한계", review: "검수",
+  "writer verdict": "작성자 판정", "reviewer verdict": "검수자 판정", result: "결과", "where to look": "사람이 볼 곳",
+  target: "적용 대상", intervention: "개입", "outcome measure": "측정 지표", "direction of effect": "효과 방향", "claim type": "주장 유형",
+  "full text": "전문", "abstract only": "초록만", "not accessible": "열람 실패",
+  covered: "포함", narrower: "좁음", different: "다름", unverified: "미확인",
+  match: "일치", mismatch: "불일치", opposite: "반대", mixed: "혼합",
+  measured: "실측", observational: "관찰", simulation: "시뮬레이션", modeled: "시뮬레이션",
+  "direct evidence candidate": DIRECT, "background evidence": "참고 근거", hold: HOLD, exclude: EXCLUDE,
+  agree: "일치", conflict: "충돌", "not reviewed": "미검수",
+  observed: "관측", association: "연관", estimated: "추정",
+}));
+const HEADINGS = {
+  문장: ["claim"], 근거표: ["evidence table", "evidence"],
+  "작성·검수 대조": ["writer-reviewer reconciliation", "reconciliation"], "사람 확인": ["human check", "human review"],
+};
+const alias = value => ALIASES.get(value.toLowerCase()) ?? value;
 const LOCATOR = /(?:\bp{1,2}\.?\s*\d|\b(?:table|fig(?:ure)?\.?|section)\s+[\dIVX]+|\d+\s*(?:쪽|페이지|절|장)|(?:표|그림)\s*\d|§\s*\S)/iu;
 
 const clean = value => (value ?? "").trim().replace(/^\*\*(.+)\*\*$/, "$1").replace(/^`(.+)`$/, "$1");
 const cells = line => line.trim().replace(/^\|/, "").replace(/(?<!\\)\|$/, "")
-  .split(/(?<!\\)\|/).map(cell => clean(cell.replace(/\\\|/g, "|")));
+  .split(/(?<!\\)\|/).map(cell => alias(clean(cell.replace(/\\\|/g, "|"))));
 
 function sectionAfter(lines, heading) {
-  const marker = lines.findIndex(line => line.trim() === "## " + heading);
+  const names = [heading, ...(HEADINGS[heading] ?? [])].map(name => "## " + name.toLowerCase());
+  const marker = lines.findIndex(line => names.includes(line.trim().toLowerCase()));
   if (marker < 0) return [];
   const section = [];
   for (const line of lines.slice(marker + 1)) {
@@ -94,7 +122,11 @@ function sourceReference(value, root) {
   }
 }
 
-const verdictOf = value => VERDICTS.find(verdict => value === verdict || new RegExp("^" + verdict + "\\s*[(（]").test(value)) ?? value;
+// 판정 칸 뒤의 괄호 메모를 떼고(영문 값은 한국어로 바꿔) 허용 판정인지 본다.
+const verdictOf = raw => {
+  const value = alias((raw ?? "").replace(/\s*[(（].*$/, "").trim());
+  return VERDICTS.includes(value) ? value : raw;
+};
 
 function checkReview(row, comparison, errors) {
   const id = row.ID;
@@ -105,7 +137,7 @@ function checkReview(row, comparison, errors) {
   // 판정 칸 뒤의 괄호 메모는 허용한다. 예: "참고 근거 (지표 일치)". 칸은 반드시 허용 판정으로 시작해야 한다.
   const writer = verdictOf(comparison["작성자 판정"]);
   const reviewer = verdictOf(comparison["검수자 판정"]);
-  const result = comparison["결과"].match(/^(일치|충돌|미검수)(?=$|[\s(（])/)?.[1];
+  const result = alias(comparison["결과"].replace(/\s*[(（].*$/, "").trim()).match(/^(일치|충돌|미검수)(?=$|[\s(（])/)?.[1];
   if (!VERDICTS.includes(writer) || result !== row.검수) {
     errors.push(id + ": 근거표와 작성·검수 대조의 결과가 일치해야 함");
     return;
@@ -124,11 +156,13 @@ function checkReview(row, comparison, errors) {
 }
 
 function checkHumanStatus(text, lines, errors) {
-  const rawStatus = text.match(/^상태:[ \t]*(.+)$/m)?.[1] ?? "";
-  const status = rawStatus.replace(/\*\*/g, "").trim();
+  const rawStatus = text.match(/^(?:상태|status):[ \t]*(.+)$/im)?.[1] ?? "";
+  const status = rawStatus.replace(/\*\*/g, "").trim()
+    .replace(/^review draft/i, "검토 초안").replace(/^human checked/i, "사람 확인 완료");
   const section = sectionAfter(lines, "사람 확인").join("\n");
-  const fields = Object.fromEntries([...section.matchAll(/^- (확인자|일시|원문을 다시 열어 본 행|결정(?:\([^)]*\))?):[ \t]*([^\r\n]*)/gm)]
-    .map(([, label, value]) => [label.replace(/^결정\(.+\)$/, "결정"), value.trim()]));
+  const FIELD = { checker: "확인자", date: "일시", "rows re-opened": "원문을 다시 열어 본 행", decision: "결정" };
+  const fields = Object.fromEntries([...section.matchAll(/^- (확인자|일시|원문을 다시 열어 본 행|결정(?:\([^)]*\))?|checker|date|rows re-opened|decision(?:\([^)]*\))?):[ \t]*([^\r\n]*)/gim)]
+    .map(([, label, value]) => [FIELD[label.toLowerCase().replace(/\(.*$/, "")] ?? label.replace(/^결정\(.+\)$/, "결정"), value.trim()]));
   const labels = ["확인자", "일시", "원문을 다시 열어 본 행", "결정"];
   if (labels.some(label => !Object.hasOwn(fields, label))) {
     errors.push("사람 확인 구역에 확인자·일시·원문을 다시 열어 본 행·결정 네 칸이 필요함");
@@ -151,8 +185,8 @@ export function lint(text, { projectRoot = PROJECT_ROOT } = {}) {
   const lines = text.split(/\r?\n/);
   const claimRows = tableAfter(lines, "문장", ["적용 대상", "개입", "측정 지표", "효과 방향", "주장 유형"], errors);
   const claimType = claimRows[0]?.["주장 유형"] ?? null;
-  if (claimRows.length !== 1 || !["관측", "추정"].includes(claimType)) {
-    errors.push("문장 표에 주장 유형이 관측 또는 추정인 한 행이 필요함");
+  if (claimRows.length !== 1 || !CLAIM_TYPES.includes(claimType)) {
+    errors.push("문장 표에 주장 유형이 관측·연관·추정 중 하나인 한 행이 필요함");
   }
   const rows = tableAfter(lines, "근거표", EVIDENCE, errors);
   const indexed = indexRows(rows, "근거표", errors);
@@ -167,7 +201,8 @@ export function lint(text, { projectRoot = PROJECT_ROOT } = {}) {
       if (!allowed.includes(row[name])) errors.push(id + ": '" + name + "' 값 \"" + row[name] + "\"은 허용 값이 아님");
     }
     if (EMPTYISH.test(row["판정 이유"])) errors.push(id + ": 판정 이유가 비어 있음");
-    if (row.판정 !== HOLD) {
+    // 제외(철회·무관 등)는 인용하지 않는 판정이므로 열람·위치 요건을 묻지 않는다. 이유는 필요하다.
+    if (row.판정 !== HOLD && row.판정 !== EXCLUDE) {
       if (!sourceReference(row["DOI/링크"], projectRoot)) {
         errors.push(id + ": DOI/링크에 DOI, HTTP(S) URL, 또는 열 수 있는 로컬 PDF·Markdown·TXT 경로가 필요함");
       }
@@ -184,8 +219,10 @@ export function lint(text, { projectRoot = PROJECT_ROOT } = {}) {
         const required = column === "대상" ? "포함" : "일치";
         if (row[column] !== required) errors.push(id + ": 직접 근거 후보는 '" + column + "' 값이 '" + required + "'이어야 함");
       }
-      if (claimType === "관측" && row["효과 출처"] !== "실측") {
-        errors.push(id + ": 주장 유형이 관측인데 효과 출처가 실측이 아님");
+      const allowedSources = DIRECT_SOURCES[claimType] ?? [];
+      if (!allowedSources.includes(row["효과 출처"])) {
+        errors.push(id + ": 주장 유형이 " + claimType + "인데 효과 출처가 '" + row["효과 출처"] + "' (허용: " + allowedSources.join("·") + ")"
+          + (claimType === "관측" ? " — 관찰 연구의 연관이나 모델 값으로 관측(인과) 주장을 직접 뒷받침할 수 없음" : ""));
       }
       if (row.검수 !== "일치") errors.push(id + ": 직접 근거 후보는 검수가 '일치'여야 함");
     }

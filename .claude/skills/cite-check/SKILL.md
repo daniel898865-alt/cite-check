@@ -1,7 +1,7 @@
 ---
 name: cite-check
-description: Verify whether a source supports a specific research claim. Check papers, PDFs, DOIs, URLs, or local text against the claim, run a read-only independent review, and save an auditable evidence table. Use for citation verification, evidence checking, 인용 검증, 원문 근거 확인, or /cite-check.
-argument-hint: '--demo [en|ko] or "research claim" [PDF | DOI | URL ...]'
+description: Verify whether a source supports a specific research claim, in any field. Check papers, PDFs, DOIs, URLs, or local text against the claim's scope, outcome, direction, numbers and study design (measured, observational, modeled), run a read-only independent review, and save an auditable evidence table. Supports one claim or a batch file of claims, in Korean or English. Use for citation verification, evidence checking, reference audit before submission, 인용 검증, 원문 근거 확인, or /cite-check.
+argument-hint: '--demo [en|ko] | --batch <claims.md> | "research claim" [PDF | DOI | URL ...]'
 ---
 
 # /cite-check — 「이 논문, 여기 인용해도 될까?」
@@ -11,8 +11,9 @@ argument-hint: '--demo [en|ko] or "research claim" [PDF | DOI | URL ...]'
 ## 시작
 
 - 입력 `$ARGUMENTS`가 `--demo`, `--demo en` 또는 `--demo ko`이면 프로젝트 루트의 `tests/cases/claim.md`와 `tests/cases/sources/C1.md`~`C5.md`로 아래 전체 절차를 실행한다. 기대 근거표는 검수와 대조가 끝난 뒤에만 비교한다. 외부 검색 없이 실행하며 모든 산출물과 보고에 가상 자료임을 표시한다.
+- 입력이 `--batch <파일>`이면 아래 '일괄 점검' 절을 따른다.
 - 일반 실행에서는 첫 따옴표 안을 연구 문장으로 읽는다. 그 뒤로 PDF·Markdown·TXT 경로, DOI, HTTP(S) 링크를 받는다. 공백이 있는 경로는 따옴표 단위로 읽는다. 연구 문장이 없거나 입력에서 구별하기 어렵다면 문장 하나만 요청한다.
-- 요약은 사용자 언어로 쓴다. 데모에 `en` 또는 `ko`를 지정하면 해당 언어로 설명한다. 검사가 읽는 `evidence.md` 표 제목, 열 이름, 상태와 정해진 판정값은 양식의 표기를 유지한다. 근거 설명은 사용자 언어로 작성할 수 있다.
+- 요약은 사용자 언어로 쓴다. 사용자가 영어로 요청했거나 `--demo en`이면 [영문 근거표 양식](templates/evidence-table.en.md)을 쓰고, 아니면 [근거표 양식](templates/evidence-table.md)을 쓴다. 두 양식의 열 이름·정해진 값은 검사기가 모두 읽는다. 한 근거표 안에서 두 언어의 정해진 값을 섞지 않는다.
 
 먼저 [판정 기준](references/criteria.md)을 읽는다. 출력에는 [근거표 양식](templates/evidence-table.md)과 [실행 기록 양식](templates/run-log.md)을 사용한다.
 
@@ -20,8 +21,10 @@ argument-hint: '--demo [en|ko] or "research claim" [PDF | DOI | URL ...]'
 
 1. 인용문·쪽수·표 번호·DOI를 **추정해서 채우지 않는다.** 확인 못 했으면 `미확인`이라고 쓴다.
 2. 초록만 읽었거나 원문 위치를 확인하지 못한 논문은 **직접 근거 후보가 될 수 없다**(→ 보류).
-3. 효과값이 모델에서 나왔으면, 실측 자료를 보정·검증에 썼더라도 효과 출처는 `시뮬레이션`이다.
-4. 측정 지표가 다르면(예: 교실 온도 ↔ 냉방 전력, 난방 포함 공조기 전력 ↔ 냉방 전용 전력) 직접 근거 후보로 올리지 않는다. 분모·단위·측정 기간·운전 모드도 확인한다.
+2-1. **'조건부 직접 근거'는 없다.** 문장을 그대로 인용할 수 있을 때만 직접 근거 후보다. 범위를 좁히거나 표현·수치를 고쳐야 쓸 수 있으면 `참고 근거`로 두고 수정 문장을 제안한다.
+3. 효과값이 모델에서 나왔으면, 실측 자료를 보정·검증에 썼더라도 효과 출처는 `시뮬레이션`이다. 개입 없이 관찰된 연관(코호트·설문)은 `관찰`이다. 문장의 주장 유형보다 약한 설계는 직접 근거가 아니다(criteria 1-1절).
+4. 측정 지표가 다르면(예: 교실 온도 ↔ 냉방 전력, 혈압 ↔ 뇌졸중, 만족도 ↔ 성적) 직접 근거 후보로 올리지 않는다. 문장의 **수치**가 원문과 다르면 직접 근거가 아니다. 분모·단위·측정 기간·운전 모드도 확인한다.
+4-1. 철회 고지가 있는 논문은 결과가 맞아도 `제외`한다. 사용자가 준 논문이 문장과 무관하면 `제외`로 표에 남긴다.
 5. 한 학교·한 건물 결과를 학교 전체·국가 수준으로 넓히지 않는다. 문장 범위가 더 넓으면 대상 = `좁음`. 반대로 문장이 그 학교·그 건물로 한정되어 있으면 대상 = `포함`이며, 표본 수만으로 제외하지 않는다.
 6. 독립 검수를 못 돌렸으면 `미검수`, 작성·검수 판정이 다르면 `보류`. 둘 다 직접 근거 후보로 남기지 않는다.
 7. 사람 승인 전 결과물 상태는 항상 `검토 초안`이다. '승인', '확정'이라고 쓰지 않는다.
@@ -35,7 +38,7 @@ argument-hint: '--demo [en|ko] or "research claim" [PDF | DOI | URL ...]'
 
 ### 1단계 — 문장 분해 (`claim.md`)
 문장을 그대로 적고 아래 다섯 칸으로 나눈다. 애매하면 사용자에게 한 번 묻거나, 해석을 적고 진행한다.
-- 적용 대상(어떤 건물·공간·지역·규모), 개입(무엇을 했나), 측정 지표(무엇이 변하나), 효과의 방향(증가/감소), 주장 유형(`관측`: 실제로 줄었다 / `추정`: 줄일 수 있다·예상된다)
+- 적용 대상(어떤 집단·공간·지역·규모·기간), 개입·노출(무엇을 했나·무엇에 노출됐나), 측정 지표(무엇이 변하나, 수치가 있으면 수치·비교 기준까지), 효과의 방향(증가/감소/연관), 주장 유형(`관측`: 실제로 효과가 있었다 / `연관`: 연관되었다·차이가 있었다 / `추정`: 줄일 수 있다·계산되었다)
 
 ### 2단계 — 자료 확보 (`sources/S1.md` …)
 - **직접 받은 자료부터 읽는다.** 로컬 Markdown·TXT는 본문과 열람 범위를 대조한다. PDF는 Read 도구로 읽는다. `pages` 인자는 쪽 렌더링 도구(pdftoppm)가 없으면 실패하므로, 실패하면 `pages` 없이 전체를 읽고 쪽 번호는 PDF 머리말("n of N")로 적는다. 검수자 프롬프트에도 같은 안내를 넣는다.
@@ -45,7 +48,7 @@ argument-hint: '--demo [en|ko] or "research claim" [PDF | DOI | URL ...]'
 - `sources/Sx.md`에는 **서지 정보, 확인한 DOI/링크 또는 원문 파일 경로, 열람 수준(전문/초록만/열람 실패)** 만 적는다. 작성자의 판정·인용은 여기 적지 않는다(검수자가 읽는 파일이므로).
 
 ### 3단계 — 작성자 판정 (`writer.md`)
-논문마다 [criteria.md](references/criteria.md)의 5개 대조(대상·지표·방향·효과 출처·열람/위치)를 하고 템플릿 표 한 줄을 채운다. 이 단계의 직접 근거 후보는 잠정 판정이다. `검수=일치`는 최종 대조에서만 적용한다.
+논문마다 [criteria.md](references/criteria.md)의 대조(대상·지표·방향·효과 출처와 주장 유형·수치·열람/위치·철회 여부)를 하고 템플릿 표 한 줄을 채운다. 이 단계의 직접 근거 후보는 잠정 판정이다. `검수=일치`는 최종 대조에서만 적용한다.
 - 판정 이유에는 원문의 짧은 인용과 위치를 함께 적는다. 예: `p. 6`, `Table 2`, `§ Methods > Measurements`. 원문 파일 경로는 프로젝트 루트 기준 상대 경로나 절대 경로로 적는다. 확인한 링크·DOI가 없고 원문도 없으면 `미확인`으로 두고 보류한다.
 - 문장이 더 좁게 고쳐지면 쓸 수 있는 경우 '문장 수정 제안'을 적는다(예: "서울 ○○초 1개 교실 실측에서는 …").
 - 다 쓰면 파일 저장 시각을 `log.md`에 남긴다. 이 시점에 `검수` 칸은 비워 둔다.
@@ -75,6 +78,15 @@ node .claude/skills/cite-check/scripts/lint-evidence.mjs runs/<실행폴더>/evi
 
 ### 7단계 — 보고
 `log.md`를 완성하고 사용자에게 짧게 알린다: 판정 요약(행 수), 보류 사유, 사람이 다시 열어 볼 원문 위치, 막힌 곳. 마지막 줄에 "사람 확인 전까지 검토 초안"이라고 쓴다.
+
+## 일괄 점검 (`--batch <파일>`)
+
+원고 하나의 여러 인용을 한 번에 점검한다. 입력 파일은 [일괄 입력 양식](templates/batch-input.md)의 표를 따른다(열: `ID | 문장 | 원문`; 원문 칸에는 PDF 경로·DOI·링크를 `;`로 구분).
+
+1. 입력 표를 읽고 행 수와 원문 목록을 먼저 보여 준다. 10행이 넘으면 오래 걸린다고 알리고 계속할지 한 번 묻는다.
+2. 실행 폴더 `runs/<YYMMDD>-batch-<짧은-주제>/` 아래에 행마다 `<ID>/` 하위 폴더를 만들어 1~6단계를 그대로 돈다. 같은 원문은 한 번만 읽어 `sources/`를 행끼리 공유해도 된다. 검수는 행마다 cite-reviewer를 따로 부르고, 검수관에게 다른 행의 판정을 넘기지 않는다.
+3. 모든 행이 끝나면 `summary.md`에 한 표로 모은다: `ID | 문장 | 원문 | 판정 | 검수 | 원문 위치 | 수정 제안`. 직접 근거 후보가 없는 문장, 보류·충돌 행, 제외(철회 등) 행을 맨 위에 따로 묶어 사람이 먼저 보게 한다.
+4. 각 행의 evidence.md를 검사기로 점검하고 결과를 summary.md 끝에 적는다. 상태는 모두 `검토 초안`.
 
 ## 사람 승인
 사용자가 원문을 다시 열어 보고 결정하면, 확인자·일시·확인한 행·행별 결정과 이유를 받아 evidence.md 하단 '사람 확인' 칸을 사용자가 말한 내용 그대로 채우고 상태를 `사람 확인 완료(일시)`로 바꾼 뒤 다시 검사한다. 사용자 말 없이 대신 채우지 않는다.

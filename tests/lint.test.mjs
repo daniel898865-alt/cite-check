@@ -94,3 +94,72 @@ test("대조표 판정 칸 뒤의 괄호 메모는 허용한다", () => {
 test("대조표 판정 칸이 허용 판정으로 시작하지 않으면 오류다", () => {
   assert.match(errs(example.replace(S1_REVIEW, "| S1 | 대체로 참고 근거 | 참고 근거 | 일치 | — |")), /S1.*결과가 일치/);
 });
+
+// v2: 관찰(연관)·제외·영문 표
+const CLAIM_ROW = /\| A시 공립 초등학교 교실\(시 전체\) \| 외부 차양 설치 \| 냉방 전력 사용량 \| 감소 \| 관측 \|/;
+const asClaimType = (text, type) => text.replace(CLAIM_ROW, m => m.replace("| 관측 |", "| " + type + " |"));
+
+test("v2: 연관 주장에는 관찰 연구가 직접 근거 후보가 될 수 있다", () => {
+  assert.match(example, CLAIM_ROW);
+  assert.deepEqual(lint(asClaimType(changeC5("| 실측 |", "| 관찰 |"), "연관")).errors, []);
+});
+
+test("v2: 관측(인과) 주장에 관찰 연구를 직접 근거로 두면 오류", () => {
+  assert.match(errs(changeC5("| 실측 |", "| 관찰 |")), /S5.*관측.*관찰/);
+});
+
+test("v2: 철회·무관 논문은 '제외'로 남길 수 있고 열람·위치를 묻지 않는다", () => {
+  const S2_ROW = example.split(/\r?\n/).find(line => line.startsWith("| S2 |"));
+  const S2_REVIEW = example.split(/\r?\n/).find(line => line.startsWith("| S2 |") && !line.includes("tests/cases"));
+  const excluded = S2_ROW.replace(/\| 보류 \|/, "| 제외 |").replace("초록의", "철회 고지 확인. 초록의");
+  const text = example.replace(S2_ROW, excluded).replace(S2_REVIEW, "| S2 | 제외 | 제외 | 일치 | — |");
+  assert.deepEqual(lint(text).errors, []);
+});
+
+test("v2: '제외'도 판정 이유는 비울 수 없다", () => {
+  const S2_ROW = example.split(/\r?\n/).find(line => line.startsWith("| S2 |"));
+  const S2_REVIEW = example.split(/\r?\n/).find(line => line.startsWith("| S2 |") && !line.includes("tests/cases"));
+  const cellsOf = S2_ROW.split("|");
+  cellsOf[9] = " 제외 "; cellsOf[10] = " ";
+  const text = example.replace(S2_ROW, cellsOf.join("|")).replace(S2_REVIEW, "| S2 | 제외 | 제외 | 일치 | — |");
+  assert.match(errs(text), /S2.*판정 이유가 비어/);
+});
+
+const EN = `# Evidence report
+
+Status: **Review draft**
+
+## Claim
+
+| Target | Intervention | Outcome measure | Direction of effect | Claim type |
+|---|---|---|---|---|
+| Classrooms in City A | External shading | Cooling electricity | Decrease | Observed |
+
+## Evidence table
+
+| ID | Source (authors, year) | DOI/Link | Access | Scope | Outcome | Direction | Effect source | Verdict | Reason | Source location | Limits | Review |
+|---|---|---|---|---|---|---|---|---|---|---|---|---|
+| S1 | Fictional C5 | tests/cases/sources/C5.md | Full text | Covered | Match | Match | Measured | Direct evidence candidate | Metered cooling electricity, 12% lower | p.6 Table 2 | City A only | Agree |
+| S2 | Fictional C1 | tests/cases/sources/C1.md | Full text | Covered | Mismatch | Unverified | Unverified | Background evidence | Only indoor temperature was measured | p.3 §2.2 | — | Agree |
+
+## Writer-reviewer reconciliation
+
+| ID | Writer verdict | Reviewer verdict | Result | Where to look |
+|---|---|---|---|---|
+| S1 | Direct evidence candidate | Direct evidence candidate | Agree | p.6 Table 2 |
+| S2 | Background evidence | Background evidence | Agree | p.3 |
+
+## Human check
+- Checker:
+- Date:
+- Rows re-opened:
+- Decision:
+`;
+
+test("v2: 영문 근거표도 같은 규칙으로 통과한다", () => {
+  assert.deepEqual(lint(EN).errors, []);
+});
+
+test("v2: 영문 근거표에서도 관측 주장의 시뮬레이션 직접 근거를 막는다", () => {
+  assert.match(lint(EN.replace("| Match | Measured | Direct", "| Match | Simulation | Direct")).errors.join("\n"), /S1.*관측/);
+});
