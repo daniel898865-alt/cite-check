@@ -1,0 +1,11 @@
+{
+  "name": "cite-check",
+  "owner": { "name": "Kang Taehwa, Cho Yunze" },
+  "plugins": [
+    {
+      "name": "cite-check",
+      "source": "./",
+      "description": "Claim-to-evidence citation checking with an independent read-only reviewer."
+    }
+  ]
+}

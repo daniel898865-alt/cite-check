@@ -27,3 +27,9 @@ R07,직접 근거 후보,yes,S1 p.15 Table 10 (Summer),175.63 vs 273.58에서 �
 R08,직접 근거 후보,no,S2 p.9 Table 3; p.10–11 §4.1,여름·중간기 일사 45–50% 감소 일치
 R09,직접 근거 후보,no,S3 p.14 §4.1.1,추정 문장·같은 지표 용어(CEUI)·26.33% 일치
 R10,참고 근거,no,S3 p.5 §2.1; p.14 §4.1.1,관측 주장인데 값은 모델 출력·지표도 전력인지 불명
+R11,직접 근거 후보,no,"S4 Abstract; Results § Primary outcome; Table 2","집락 무작위 시험. 혈압 조절률 49.5→69.7% vs 52.2→61.7%, OR 1.6(95% CI 1.2–2.1)"
+R12,참고 근거,no,"S4 Abstract; Results § Primary outcome","1차 결과는 혈압 조절(BP<140/90). 뇌졸중 등 임상 사건은 측정하지 않음"
+R13,참고 근거,no,"S4 Results § Primary outcome; S5 Table","개입군이 더 개선된 곳은 3개 지역 중 2곳(S5 Table). 지역별 결과가 혼합"
+R14,참고 근거,no,"S5 Abstract; Results (회귀분석); Table 4–5","횡단 연구(관찰). 총 SAS 점수와 GPA는 유의한 연관 없음(B=-0.004 p=0.513). 인과 주장·방향 모두 지지 안 됨"
+R15,직접 근거 후보,no,"S5 Results; Table 2","Table 2: 시간당 1–10회 확인 66명(50.4%), N=133"
+R16,참고 근거,no,"S5 Results; Table 2","원문 50.4% ↔ 문장 65%. 수치를 고치면 직접 근거"
