@@ -1,7 +1,7 @@
 ---
 name: cite-check
 description: Verify whether a source supports a specific research claim, in any field. Check papers, PDFs, DOIs, URLs, or local text against the claim's scope, outcome, direction, numbers and study design (measured, observational, modeled), run a read-only independent review, and save an auditable evidence table. Supports one claim or a batch file of claims, in Korean or English. Use for citation verification, evidence checking, reference audit before submission, 인용 검증, 원문 근거 확인, or /cite-check.
-argument-hint: '--demo [en|ko] | --batch <claims.md> | "research claim" [PDF | DOI | URL ...]'
+argument-hint: '--demo [en|ko] | --manuscript <draft.md|.tex> [--bib refs.bib] | --batch <claims.md> | "research claim" [PDF | DOI | URL ...] [--quick]'
 ---
 
 # /cite-check — 「이 논문, 여기 인용해도 될까?」
@@ -11,7 +11,8 @@ argument-hint: '--demo [en|ko] | --batch <claims.md> | "research claim" [PDF | D
 ## 시작
 
 - 입력 `$ARGUMENTS`가 `--demo`, `--demo en` 또는 `--demo ko`이면 프로젝트 루트의 `tests/cases/claim.md`와 `tests/cases/sources/C1.md`~`C5.md`로 아래 전체 절차를 실행한다. 기대 근거표는 검수와 대조가 끝난 뒤에만 비교한다. 외부 검색 없이 실행하며 모든 산출물과 보고에 가상 자료임을 표시한다.
-- 입력이 `--batch <파일>`이면 아래 '일괄 점검' 절을 따른다.
+- 입력이 `--batch <파일>`이면 아래 '일괄 점검' 절을, `--manuscript <원고>`이면 '원고 점검' 절을 따른다.
+- `--quick`이 붙으면 4단계를 '빠른 선별' 규칙으로 줄인다(아래). 일괄·원고 점검과 함께 쓸 수 있다.
 - 일반 실행에서는 첫 따옴표 안을 연구 문장으로 읽는다. 그 뒤로 PDF·Markdown·TXT 경로, DOI, HTTP(S) 링크를 받는다. 공백이 있는 경로는 따옴표 단위로 읽는다. 연구 문장이 없거나 입력에서 구별하기 어렵다면 문장 하나만 요청한다.
 - 요약은 사용자 언어로 쓴다. 사용자가 영어로 요청했거나 `--demo en`이면 [영문 근거표 양식](templates/evidence-table.en.md)을 쓰고, 아니면 [근거표 양식](templates/evidence-table.md)을 쓴다. 두 양식의 열 이름·정해진 값은 검사기가 모두 읽는다. 한 근거표 안에서 두 언어의 정해진 값을 섞지 않는다.
 
@@ -41,6 +42,11 @@ argument-hint: '--demo [en|ko] | --batch <claims.md> | "research claim" [PDF | D
 - 적용 대상(어떤 집단·공간·지역·규모·기간), 개입·노출(무엇을 했나·무엇에 노출됐나), 측정 지표(무엇이 변하나, 수치가 있으면 수치·비교 기준까지), 효과의 방향(증가/감소/연관), 주장 유형(`관측`: 실제로 효과가 있었다 / `연관`: 연관되었다·차이가 있었다 / `추정`: 줄일 수 있다·계산되었다)
 
 ### 2단계 — 자료 확보 (`sources/S1.md` …)
+- **먼저 서지를 확인한다.** DOI나 BibTeX가 있으면 원문을 읽기 전에 실행한다(네트워크가 없으면 건너뛰고 log.md에 적는다):
+  ```
+  node .claude/skills/cite-check/scripts/check-refs.mjs <DOI ... | refs.bib>
+  ```
+  결과를 `sources/refs-check.md`에 저장하고 판정에 반영한다. `철회` → `제외`. `DOI 없음`·`서지 불일치` → 원문으로 확인될 때까지 `보류`(이유에 Crossref 결과를 적는다). `정정·우려 공지` → 공지를 읽고 해당 결과가 바뀌었는지 판정 이유에 적는다. 이 검사는 서지만 본다. 원문이 문장을 지지하는지는 3단계에서 판단한다.
 - **직접 받은 자료부터 읽는다.** 로컬 Markdown·TXT는 본문과 열람 범위를 대조한다. PDF는 Read 도구로 읽는다. `pages` 인자는 쪽 렌더링 도구(pdftoppm)가 없으면 실패하므로, 실패하면 `pages` 없이 전체를 읽고 쪽 번호는 PDF 머리말("n of N")로 적는다. 검수자 프롬프트에도 같은 안내를 넣는다.
 - 자료가 없고 검색 도구(WebSearch, 브라우저 등)를 쓸 수 있으면 **공개 논문 최대 5편**만 찾는다. 검색어와 고른 이유·버린 이유를 기록한다.
 - 원문 열기: 사용 가능한 읽기 도구(WebFetch, web-fetch 에이전트, 내장 브라우저 get_page_text 등)로 전문(HTML 본문 또는 PDF)을 연다. 로그인·결제벽·봇 차단·PDF 판독 실패면 **열람 실패 지점(URL, 증상)** 을 적고 그 논문은 보류로 둔다.
@@ -60,6 +66,14 @@ argument-hint: '--demo [en|ko] | --batch <claims.md> | "research claim" [PDF | D
 - `cite-reviewer`를 부를 수 없으면(예: 에이전트 파일을 만든 그 세션 — 새 에이전트는 다음 세션부터 로드됨):
   1. Write·Edit·Bash가 **없는** 다른 에이전트(예: ta-kit 설치 시 `ta-kit:ta-reviewer`)가 있으면, 프롬프트에서 `.claude/agents/cite-reviewer.md`를 먼저 읽고 그 지침과 형식만 따르게 해서 실행한다. log.md에 '대체 호스트 사용'과 그 에이전트의 도구 제한을 적는다.
   2. 그런 에이전트도 없으면 쓰기 도구가 있는 일반 에이전트로 대신하지 않는다. 모든 행의 검수를 `미검수`로 둔다.
+
+#### 빠른 선별(`--quick`)
+원고처럼 인용이 많을 때 검수 비용을 줄인다. 1~3단계는 모든 행에 똑같이 한다. 독립 검수(4단계)는 아래 행에만 돌린다.
+- 작성자 판정이 `직접 근거 후보`인 행(인용하게 될 행이므로 반드시 검수)
+- `보류` 중 지표·효과 출처·대상이 `미확인`이라 판단이 어려운 행(열람 실패·초록만은 제외)
+- 서지 확인에서 `서지 불일치`가 나온 행
+
+나머지(`참고 근거`, `제외`, 열람 실패·초록만 `보류`)는 검수 = `미검수`로 두고 작성자 판정을 그대로 쓴다. 이 행들은 인용하지 않는 판정이므로 검수를 생략해도 잘못 채택이 생기지 않는다. log.md와 summary.md에 '빠른 선별: 검수 생략 n행'을 적는다.
 
 ### 5단계 — 대조와 근거표 (`evidence.md`)
 행마다 작성자·검수자 판정을 비교한다.
@@ -85,8 +99,28 @@ node .claude/skills/cite-check/scripts/lint-evidence.mjs runs/<실행폴더>/evi
 
 1. 입력 표를 읽고 행 수와 원문 목록을 먼저 보여 준다. 10행이 넘으면 오래 걸린다고 알리고 계속할지 한 번 묻는다.
 2. 실행 폴더 `runs/<YYMMDD>-batch-<짧은-주제>/` 아래에 행마다 `<ID>/` 하위 폴더를 만들어 1~6단계를 그대로 돈다. 같은 원문은 한 번만 읽어 `sources/`를 행끼리 공유해도 된다. 검수는 행마다 cite-reviewer를 따로 부르고, 검수관에게 다른 행의 판정을 넘기지 않는다.
-3. 모든 행이 끝나면 `summary.md`에 한 표로 모은다: `ID | 문장 | 원문 | 판정 | 검수 | 원문 위치 | 수정 제안`. 직접 근거 후보가 없는 문장, 보류·충돌 행, 제외(철회 등) 행을 맨 위에 따로 묶어 사람이 먼저 보게 한다.
+3. 모든 행이 끝나면 `summary.md`에 한 표로 모은다: `ID | 문장 | 원문 | 서지 확인 | 판정 | 검수 | 원문 위치 | 수정 제안`. 서지 확인은 원문마다 한 번만 실행해 모든 행이 공유한다. 직접 근거 후보가 없는 문장, 보류·충돌 행, 제외(철회 등) 행을 맨 위에 따로 묶어 사람이 먼저 보게 한다.
 4. 각 행의 evidence.md를 검사기로 점검하고 결과를 summary.md 끝에 적는다. 상태는 모두 `검토 초안`.
+
+## 원고 점검 (`--manuscript <원고> [--bib refs.bib]`)
+
+원고 하나를 통째로 넣으면 인용이 달린 문장을 찾아 일괄 점검으로 넘긴다. Markdown·TXT·LaTeX를 받는다. Word(.docx)는 Markdown이나 텍스트로 내보내 달라고 요청한다.
+
+1. **인용 추출:** 실행 폴더 `runs/<YYMMDD>-manuscript-<짧은-이름>/`를 만들고 아래를 실행한다.
+   ```
+   node .claude/skills/cite-check/scripts/extract-claims.mjs <원고> [--bib refs.bib] --out runs/<폴더>/claims.md
+   ```
+   인용 형식은 `[@key]`, `\cite{}`, `[1]`, `(저자, 연도)`를 지원한다. 원문은 BibTeX나 원고 끝 참고문헌 목록에서 연결한다. 뽑힌 문장 수와 '원문을 찾지 못한 인용'을 사용자에게 보여 준다. 문장이 잘못 잘렸거나 원문이 비어 있으면 고칠 기회를 한 번 준다.
+2. **서지 확인:** `node .claude/skills/cite-check/scripts/check-refs.mjs runs/<폴더>/claims.md`(BibTeX가 있으면 그 파일도)를 실행하고 `refs-check.md`로 저장한다. `철회`인 원문만 인용한 행은 원문을 읽지 않고 바로 `제외`로 기록한다. `DOI 없음`·`서지 불일치` 원문은 사용자에게 먼저 알린다.
+3. **원문 확보:** DOI만 있는 원문은 2단계의 열람 절차로 연다. 열지 못한 원문은 목록으로 모아 PDF를 `private/`에 두거나 링크를 달라고 한 번에 요청한다.
+4. **일괄 점검:** `claims.md`를 입력으로 '일괄 점검' 절을 실행한다. 원고는 인용이 많으므로 사용자가 따로 원하지 않으면 `--quick`(빠른 선별)을 기본으로 쓴다.
+5. **보고:** `summary.md` 맨 위에 네 묶음을 둔다.
+   - 직접 근거가 없는 문장
+   - 철회·서지 오류 인용
+   - 보류·충돌 행
+   - 문장 수정 제안
+
+   그 아래에 전체 표를 둔다.
 
 ## 사람 승인
 사용자가 원문을 다시 열어 보고 결정하면, 확인자·일시·확인한 행·행별 결정과 이유를 받아 evidence.md 하단 '사람 확인' 칸을 사용자가 말한 내용 그대로 채우고 상태를 `사람 확인 완료(일시)`로 바꾼 뒤 다시 검사한다. 사용자 말 없이 대신 채우지 않는다.

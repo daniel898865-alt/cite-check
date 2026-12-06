@@ -46,6 +46,20 @@ Put a paper you can access in `private/`. Pass a DOI, URL, or local PDF, Markdow
 /cite-check "Exterior shading lowered cooling electricity in the two classrooms studied." "private/my paper.pdf"
 ```
 
+**A whole manuscript.** Point it at a Markdown, TXT, or LaTeX draft (citations as `[@key]`, `\cite{}`, `[1]`, or `(Author, Year)`, with a `.bib` or a reference list):
+
+```text
+/cite-check --manuscript private/draft.md --bib private/refs.bib
+```
+
+It extracts each cited sentence, checks every DOI against Crossref (does it exist, do title/author/year match, has it been **retracted**?), then runs a fast batch review. Try it on [examples/manuscript-sample.md](examples/manuscript-sample.md), which cites two real papers, one retracted paper, and one DOI that does not exist. The reference check alone runs without Claude:
+
+```sh
+node .claude/skills/cite-check/scripts/check-refs.mjs refs.bib        # or DOIs, or a manuscript
+```
+
+**Faster review.** Add `--quick` to send only direct-evidence candidates and unclear holds to the independent reviewer. Rows that will not be cited anyway (background, excluded) skip the second review.
+
 **Many citations at once.** List claims and their sources in a table (see [batch input](.claude/skills/cite-check/templates/batch-input.md)) and run:
 
 ```text
@@ -78,7 +92,7 @@ The main output is `evidence.md`. The same run keeps the source list, the writer
 
 ## Test and contribute
 
-Run `node --test tests/lint.test.mjs tests/eval-score.test.mjs` for repeatable checker and evaluation-set tests. The [evaluation set](eval/README.md) compares plain Claude with Cite Check on 28 claim–source pairs. When reporting an issue or proposing a rule change, include a fictional or shareable claim, the expected and actual verdicts, and your Claude Code version. Keep private drafts and papers off GitHub. See the [team workflow](README.ko.md#협업과-기여), the issue templates, and the [improvement loop](docs/improvement-loop.md).
+Run `node --test tests/*.test.mjs` for repeatable checker and evaluation-set tests. The [evaluation set](eval/README.md) compares plain Claude with Cite Check on 28 claim–source pairs. When reporting an issue or proposing a rule change, include a fictional or shareable claim, the expected and actual verdicts, and your Claude Code version. Keep private drafts and papers off GitHub. See the [team workflow](README.ko.md#협업과-기여), the issue templates, and the [improvement loop](docs/improvement-loop.md).
 
 ## License
 
