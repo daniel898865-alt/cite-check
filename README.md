@@ -79,3 +79,7 @@ The main output is `evidence.md`. The same run keeps the source list, the writer
 ## Test and contribute
 
 Run `node --test tests/lint.test.mjs tests/eval-score.test.mjs` for repeatable checker and evaluation-set tests. The [evaluation set](eval/README.md) compares plain Claude with Cite Check on 28 claim–source pairs. When reporting an issue or proposing a rule change, include a fictional or shareable claim, the expected and actual verdicts, and your Claude Code version. Keep private drafts and papers off GitHub. See the [team workflow](README.ko.md#협업과-기여), the issue templates, and the [improvement loop](docs/improvement-loop.md).
+
+## License
+
+[MIT](LICENSE) © 2026 Kang Taehwa, Cho Yunze. Papers referenced in `eval/real/` are not included; see each DOI for its own license.
