@@ -4,10 +4,47 @@
 //                번호식 [1] [1,3] [2–4], 저자-연도식 (Kim, 2020) (Kim et al., 2020; Lee & Park, 2019) Kim (2020)
 // 원문 연결: --bib refs.bib(키·저자·연도), 또는 원고 끝의 참고문헌 목록(References/참고문헌/Bibliography)
 //
-// 사용: node extract-claims.mjs <원고.md|.txt|.tex> [--bib refs.bib] [--out runs/claims.md]
+// 사용: node extract-claims.mjs <원고.md|.txt|.tex|.docx> [--bib refs.bib] [--out runs/claims.md]
 import { readFileSync, writeFileSync, existsSync } from "node:fs";
 import { pathToFileURL } from "node:url";
 import { parseBib, extractDois } from "./check-refs.mjs";
+import { readZip } from "./lib/zip.mjs";
+
+const decodeXml = text => text
+  .replace(/&lt;/g, "<").replace(/&gt;/g, ">").replace(/&quot;/g, '"').replace(/&apos;/g, "'")
+  .replace(/&#x([0-9a-f]+);/gi, (_, hex) => String.fromCodePoint(parseInt(hex, 16)))
+  .replace(/&#(\d+);/g, (_, dec) => String.fromCodePoint(Number(dec)))
+  .replace(/&amp;/g, "&");
+
+// Word(.docx) 본문을 Markdown 비슷한 텍스트로 바꾼다. 제목 스타일은 '#'으로, 참고문헌 제목 뒤의
+// 자동 번호 목록은 '[n]'으로 살린다. 변경 추적의 삭제 글(w:delText)과 필드 코드(w:instrText)는 버린다.
+export function docxToText(buffer) {
+  const xml = readZip(buffer).get("word/document.xml")?.toString("utf8");
+  if (!xml) throw new Error("Word 문서가 아님(word/document.xml 없음)");
+  const body = xml.replace(/<w:(?:del|moveFrom)\b[\s\S]*?<\/w:(?:del|moveFrom)>/g, "");
+  const lines = [];
+  let inReferences = false;
+  const counters = new Map();
+  for (const [, inner] of body.matchAll(/<w:p\b[^>]*>([\s\S]*?)<\/w:p>/g)) {
+    const text = decodeXml([...inner.matchAll(/<w:t\b[^>]*>([\s\S]*?)<\/w:t>|<w:(tab|br|cr)\b[^>]*\/>/g)]
+      .map(m => m[1] ?? (m[2] === "tab" ? "\t" : "\n")).join("")).trim();
+    if (!text) { lines.push(""); continue; }
+    const style = inner.match(/<w:pStyle w:val="([^"]+)"/)?.[1] ?? "";
+    const level = style.match(/^(?:heading|제목)\s*(\d)$/i)?.[1] ?? (/^title$/i.test(style) ? "1" : null);
+    if (level || REF_HEADING.test(text)) {
+      inReferences = REF_HEADING.test(text);
+      lines.push("", "#".repeat(Number(level ?? 2)) + " " + text, "");
+      continue;
+    }
+    const numId = inner.match(/<w:numPr>[\s\S]*?<w:numId w:val="(\d+)"/)?.[1];
+    if (inReferences && numId && numId !== "0" && !/^\[?\d+[\].)]/.test(text)) {
+      counters.set(numId, (counters.get(numId) ?? 0) + 1);
+      lines.push(`[${counters.get(numId)}] ${text}`);
+    } else lines.push(text);
+    lines.push("");
+  }
+  return lines.join("\n").replace(/\n{3,}/g, "\n\n").trim() + "\n";
+}
 
 const REF_HEADING = /^(?:#{1,6}\s*|\\section\*?\{|\\chapter\*?\{)?\s*(references|reference list|bibliography|works cited|참고\s*문헌|참고자료|인용\s*문헌)\s*\}?\s*$/im;
 const ABBREVIATIONS = ["et al.", "e.g.", "i.e.", "cf.", "Fig.", "fig.", "Eq.", "eq.", "Tab.", "No.", "no.", "pp.", "p.", "vs.", "approx.", "Dr.", "Prof.", "vol.", "Vol."];
@@ -158,14 +195,21 @@ if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) 
   const bibPath = option("--bib"), outPath = option("--out");
   const [manuscriptPath] = args;
   if (!manuscriptPath || !existsSync(manuscriptPath)) {
-    console.error("사용: node extract-claims.mjs <원고.md|.txt|.tex> [--bib refs.bib] [--out 파일]");
+    console.error("사용: node extract-claims.mjs <원고.md|.txt|.tex|.docx> [--bib refs.bib] [--out 파일]");
     process.exit(2);
   }
-  if (/\.docx$/i.test(manuscriptPath)) {
-    console.error("Word(.docx)는 직접 읽지 않습니다. Markdown(.md)이나 텍스트로 내보낸 뒤 실행하세요.");
+  if (/\.(doc|hwp|hwpx|odt|rtf)$/i.test(manuscriptPath)) {
+    console.error("이 형식은 직접 읽지 않습니다. Word(.docx), Markdown(.md), 텍스트(.txt), LaTeX(.tex)로 저장한 뒤 실행하세요.");
     process.exit(2);
   }
-  const result = extractClaims(readFileSync(manuscriptPath, "utf8"), {
+  let manuscript;
+  try {
+    manuscript = /\.docx$/i.test(manuscriptPath) ? docxToText(readFileSync(manuscriptPath)) : readFileSync(manuscriptPath, "utf8");
+  } catch (error) {
+    console.error("원고를 읽지 못함: " + error.message);
+    process.exit(2);
+  }
+  const result = extractClaims(manuscript, {
     bibText: bibPath ? readFileSync(bibPath, "utf8") : "", isTex: /\.tex$/i.test(manuscriptPath),
   });
   const output = toBatchInput(result, manuscriptPath.split(/[\\/]/).pop());

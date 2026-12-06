@@ -1,7 +1,7 @@
 ---
 name: cite-check
 description: Verify whether a source supports a specific research claim, in any field. Check papers, PDFs, DOIs, URLs, or local text against the claim's scope, outcome, direction, numbers and study design (measured, observational, modeled), run a read-only independent review, and save an auditable evidence table. Supports one claim or a batch file of claims, in Korean or English. Use for citation verification, evidence checking, reference audit before submission, 인용 검증, 원문 근거 확인, or /cite-check.
-argument-hint: '--demo [en|ko] | --manuscript <draft.md|.tex> [--bib refs.bib] | --batch <claims.md> | "research claim" [PDF | DOI | URL ...] [--quick]'
+argument-hint: '--demo [en|ko] | --manuscript <draft.md|.tex|.docx> [--bib refs.bib] | --batch <claims.md> | "research claim" [PDF | DOI | URL ...] [--quick]'
 ---
 
 # /cite-check — 「이 논문, 여기 인용해도 될까?」
@@ -114,13 +114,13 @@ node .claude/skills/cite-check/scripts/verify-quotes.mjs runs/<실행폴더>/evi
 
 ## 원고 점검 (`--manuscript <원고> [--bib refs.bib]`)
 
-원고 하나를 통째로 넣으면 인용이 달린 문장을 찾아 일괄 점검으로 넘긴다. Markdown·TXT·LaTeX를 받는다. Word(.docx)는 Markdown이나 텍스트로 내보내 달라고 요청한다.
+원고 하나를 통째로 넣으면 인용이 달린 문장을 찾아 일괄 점검으로 넘긴다. Markdown·TXT·LaTeX·Word(.docx)를 받는다. Word는 본문 문단·제목 스타일·참고문헌 자동 번호를 읽고, 변경 추적으로 지운 글과 각주는 읽지 않는다. 한글(.hwp)·.doc는 .docx로 저장해 달라고 요청한다.
 
 1. **인용 추출:** 실행 폴더 `runs/<YYMMDD>-manuscript-<짧은-이름>/`를 만들고 아래를 실행한다.
    ```
    node .claude/skills/cite-check/scripts/extract-claims.mjs <원고> [--bib refs.bib] --out runs/<폴더>/claims.md
    ```
-   인용 형식은 `[@key]`, `\cite{}`, `[1]`, `(저자, 연도)`를 지원한다. 원문은 BibTeX나 원고 끝 참고문헌 목록에서 연결한다. 뽑힌 문장 수와 '원문을 찾지 못한 인용'을 사용자에게 보여 준다. 문장이 잘못 잘렸거나 원문이 비어 있으면 고칠 기회를 한 번 준다.
+   Zotero·EndNote 같은 인용 관리자 필드는 화면에 보이는 인용 글자(`[1]`, `(Kim, 2020)`)로 읽는다. 인용 형식은 `[@key]`, `\cite{}`, `[1]`, `(저자, 연도)`를 지원한다. 원문은 BibTeX나 원고 끝 참고문헌 목록에서 연결한다. 뽑힌 문장 수와 '원문을 찾지 못한 인용'을 사용자에게 보여 준다. 문장이 잘못 잘렸거나 원문이 비어 있으면 고칠 기회를 한 번 준다.
 2. **서지 확인:** `node .claude/skills/cite-check/scripts/check-refs.mjs runs/<폴더>/claims.md`(BibTeX가 있으면 그 파일도)를 실행하고 `refs-check.md`로 저장한다. `철회`인 원문만 인용한 행은 원문을 읽지 않고 바로 `제외`로 기록한다. `DOI 없음`·`서지 불일치` 원문은 사용자에게 먼저 알린다.
 3. **원문 확보:** DOI만 있는 원문은 2단계의 열람 절차로 연다. 열지 못한 원문은 목록으로 모아 PDF를 `private/`에 두거나 링크를 달라고 한 번에 요청한다.
 4. **일괄 점검:** `claims.md`를 입력으로 '일괄 점검' 절을 실행한다. 원고는 인용이 많으므로 사용자가 따로 원하지 않으면 `--quick`(빠른 선별)을 기본으로 쓴다.
@@ -131,6 +131,15 @@ node .claude/skills/cite-check/scripts/verify-quotes.mjs runs/<실행폴더>/evi
    - 문장 수정 제안
 
    그 아래에 전체 표를 둔다.
+
+## 보고서 내보내기
+
+결과를 지도교수·공동저자에게 보낼 파일로 만들어 달라고 하면(또는 일괄·원고 점검을 마친 뒤 원하면) 아래를 실행한다. 실행 폴더를 주면 그 아래 evidence.md를 모두 모은다.
+```
+node .claude/skills/cite-check/scripts/export-report.mjs runs/<폴더> --out runs/<폴더>/report.html
+node .claude/skills/cite-check/scripts/export-report.mjs runs/<폴더> --out runs/<폴더>/report.docx
+```
+HTML은 외부 자원 없이 한 파일로 열리고 인쇄할 수 있다. Word는 문장별 근거표와 문장 수정 제안을 담는다. 두 형식 모두 사람 확인 전이면 맨 위에 '검토 초안'을 표시한다. 보고서는 근거표의 사본이므로 판정을 고칠 때는 evidence.md를 고치고 다시 내보낸다.
 
 ## 사람 승인
 사용자가 원문을 다시 열어 보고 결정하면, 확인자·일시·확인한 행·행별 결정과 이유를 받아 evidence.md 하단 '사람 확인' 칸을 사용자가 말한 내용 그대로 채우고 상태를 `사람 확인 완료(일시)`로 바꾼 뒤 다시 검사한다. 사용자 말 없이 대신 채우지 않는다.
