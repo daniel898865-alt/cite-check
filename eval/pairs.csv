@@ -27,3 +27,9 @@ R07,real,energy,K16,S1,표 값으로 계산한 파생 수치(분모 B)
 R08,real,energy,K17,S2,유효 근거(일사 감소)
 R09,real,energy,K18,S3,추정 문장에 모델 값(같은 지표 용어)
 R10,real,energy,K19,S3,관측 주장 ↔ 모델 값
+R11,real,medicine,K20,S4,유효 근거(무작위 시험의 1차 결과)
+R12,real,medicine,K21,S4,대리 지표(혈압 조절) ↔ 임상 결과(뇌졸중 미측정)
+R13,real,medicine,K22,S4,하위 집단 일반화(3개 지역 중 2곳에서만 개선)
+R14,real,education,K23,S5,횡단 연구 + 유의한 연관 없음 ↔ 인과 주장
+R15,real,education,K24,S5,유효 근거(기술 통계)
+R16,real,education,K25,S5,수치 불일치(원문 50.4% ↔ 문장 65%)
