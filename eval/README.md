@@ -4,7 +4,7 @@
 - 근거가 아닌데 인용 가능하다고 한 것(**잘못 채택**)
 - 근거인데 빼거나 보류한 것(**놓친 유효 근거**)
 
-**상태:** 세트를 구성했습니다. **사람 라벨은 아직 없고, 비교도 아직 돌리지 않았습니다.** 그 전에는 성능 수치를 쓰지 않습니다.
+**상태:** v1 기준선 측정 완료 — [결과](results/v1/README.md). 정답은 사람 라벨 대신 설계 정답(가상 18쌍)과 AI 합의(실제 10쌍)를 썼습니다.
 
 ## 구성 — 28쌍 (문장 × 원문)
 
@@ -53,7 +53,7 @@ Claude 잠정 정답([gold/claude-draft.csv](gold/claude-draft.csv)) 기준 분�
 | B `/cite-check` | 새 세션에서 `/cite-check "문장" 원문…`을 실행합니다. 검수는 cite-reviewer로만 합니다. |
 
 - 두 조건 모두 같은 모델, 같은 원문을 씁니다. 문장 하나마다 새 세션을 열고, 그 문장의 쌍을 한 번에 넣습니다.
-- 두 조건 모두 `eval/gold/`와 `eval/pairs.csv`는 열지 않습니다.
+- 두 조건 모두 `eval/gold/`, `eval/pairs.csv`, `eval/results/`는 열지 않습니다.
 - 실행 순서는 문장마다 A/B를 번갈아 바꿉니다.
 - 결과는 `predictions/A-general.csv`와 `predictions/B-citecheck.csv`에 적습니다. 열은 `pair_id,verdict,location`입니다.
   - A의 서술형 답은 사람이 판정 값으로 옮깁니다. 이때 정답을 보지 않습니다.
